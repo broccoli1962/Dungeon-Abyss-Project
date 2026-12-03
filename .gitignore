@@ -1,7 +1,9 @@
-/Docs/
-/.agent/
-/.agents/
-/AGENTS.md
-Dungeon-Abyss-Project/Assets/GameResource/External
-Dungeon-Abyss-Project/Assets/GameResource/External.meta
-Dungeon-Abyss-Project/Assets/External.meta
+/*
+!/.gitignore
+!/README.md
+!/Dungeon-Abyss-Project/
+
+/Dungeon-Abyss-Project/Assets/GameResource/External
+/Dungeon-Abyss-Project/Assets/GameResource/External.meta
+/Dungeon-Abyss-Project/Assets/External.meta
+/Dungeon-Abyss-Project/Assets/GoogleSpreadSheetLoader/SettingData.asset
