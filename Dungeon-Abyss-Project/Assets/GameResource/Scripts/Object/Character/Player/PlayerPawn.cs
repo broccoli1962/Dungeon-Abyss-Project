@@ -86,6 +86,7 @@ namespace DdaIT.Object.Character.Player
 
             _hasLifeState = true;
             CurrentLifeState = state;
+            gameObject.layer = LayerMask.NameToLayer(state == LifeState.Dead ? "DeadPlayer" : "Player");
             _combat.CancelAttack();
             _combat.ClearHits();
             _movement.StopMovement();
@@ -105,11 +106,21 @@ namespace DdaIT.Object.Character.Player
             }
         }
 
-        /// <summary>승인된 공격을 재생한다.</summary>
-        public void PlayAttack()
+        /// <summary>생존 중이고 이전 공격이 끝났으면 공격을 시작한다.</summary>
+        public bool TryPlayAttack() => CanAct && _combat.TryPlayAttack();
+
+        /// <summary>호스트가 시작한 공격을 원격 플레이어에 반영한다.</summary>
+        public void PlayReplicatedAttack()
         {
-            if (CanAct)
-                _combat.TryPlayAttack();
+            if (!CanAct)
+                return;
+
+            if (_combat.IsAttacking)
+            {
+                _combat.CancelAttack();
+                _animation.ResetAttackLayer();
+            }
+            _combat.TryPlayAttack();
         }
 
         /// <summary>생존 중 피격 표현을 재생한다.</summary>

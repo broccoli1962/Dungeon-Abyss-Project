@@ -1,4 +1,7 @@
 using DdaIT.Object.Session;
+using DdaIT.Object.Management;
+using DdaIT.AddressableKey;
+using DdaIT.Object.Common;
 using DdaIT.Util.Input;
 using R3;
 using UnityEngine;
@@ -9,14 +12,53 @@ namespace DdaIT.Object.Character.Player
     {
         [SerializeField] private LocalPlayerInput _input;
         [SerializeField] private PlayerPawn _pawn;
+        [SerializeField, Min(0f)] private float _pickupRadius = 1.5f;
 
+        private System.IDisposable _quickSlotSubscription;
         private bool _hasInputAuthority;
         private bool _gameplayInputEnabled = true;
         private readonly Subject<Unit> _inventoryRequested = new();
+        private readonly ReactiveProperty<int> _selectedQuickSlot = new();
+        public ReadOnlyReactiveProperty<int> SelectedQuickSlot => _selectedQuickSlot;
 
+        public const int QuickSlotCount = 5;
         public bool InputEnabled => _input.IsListening;
         public Observable<bool> InputEnabledChanged => _input.ListeningChanged;
+        private readonly Subject<Unit> _interactRequested = new();
+        public Observable<Unit> InteractRequested => _interactRequested;
+        public Observable<Unit> AttackRequested => _input.AttackRequested;
         public Observable<Unit> InventoryRequested => _inventoryRequested;
+        public LocalPlayerInventory Inventory { get; } = new();
+
+        public void SelectQuickSlot(int index)
+        {
+            if (!InputEnabled || !_pawn.CanAct)
+                return;
+
+            if (index < 0 || index >= QuickSlotCount)
+                return;
+
+            _selectedQuickSlot.Value = index;
+        }
+
+        /// <summary>플레이어 앞에 커서 스택이 담긴 상자를 떨어뜨린다.</summary>
+        public void DropHeldStack()
+        {
+            var held = Inventory.HeldStack;
+            if (!InputEnabled || !_pawn.CanAct || held.Count == 0)
+                return;
+
+            var prefab = ResourceManager.LoadComponent<ItemBox>(AddressableKeys.InGame.Get<ItemBox>());
+            if (prefab == null)
+                return;
+
+            var pose = _pawn.ReadPose();
+            var facing = Quaternion.Euler(0f, pose.Yaw, 0f);
+            var position = pose.Position + facing * Vector3.forward + Vector3.up * 0.5f;
+            var box = Instantiate(prefab, position, facing);
+            box.Initialize(held.ItemId, held.Count);
+            Inventory.DiscardHeldStack();
+        }
 
         /// <summary>소유자의 입력을 한 번 소비하고 서버에 전송할 명령을 구성한다.</summary>
         public CharacterCommand Tick(float deltaTime)
@@ -28,7 +70,6 @@ namespace DdaIT.Object.Character.Player
                 if (input.InventoryPressed)
                 {
                     _inventoryRequested.OnNext(Unit.Default);
-                    input.AttackPressed = false;
                     input.Aim = false;
                 }
                 _pawn.ApplyIntent(input, deltaTime);
@@ -39,18 +80,44 @@ namespace DdaIT.Object.Character.Player
             }
 
             var pose = _pawn.ReadPose();
+            if (input.InteractPressed && !TryInteractWithItemBox(pose.Position))
+                _interactRequested.OnNext(Unit.Default);
+
             return new CharacterCommand
             {
-                SlotId = _pawn.Slot,
                 Position = pose.Position,
                 Yaw = pose.Yaw,
                 MoveDirection = pose.MoveDirection,
                 SpeedRatio = pose.SpeedRatio,
-                Sprint = input.Sprint,
                 Aim = pose.IsAiming,
-                AttackPressed = input.AttackPressed && pose.IsAiming,
-                InteractPressed = input.InteractPressed,
             };
+        }
+
+        private bool TryInteractWithItemBox(Vector3 origin)
+        {
+            var hits = Physics.OverlapSphere(origin, _pickupRadius, LayerMask.GetMask("Items"),
+                QueryTriggerInteraction.Ignore);
+            ItemBox nearest = null;
+            float nearestDistanceSq = float.PositiveInfinity;
+            foreach (var hit in hits)
+            {
+                if (!hit.TryGetComponent<ItemBox>(out var box) || box.Count <= 0)
+                    continue;
+
+                float distanceSq = (hit.ClosestPoint(origin) - origin).sqrMagnitude;
+                if (distanceSq < nearestDistanceSq)
+                {
+                    nearest = box;
+                    nearestDistanceSq = distanceSq;
+                }
+            }
+
+            if (nearest == null)
+                return false;
+
+            nearest.PickUp(Inventory);
+            // 인벤토리가 가득 찼어도 같은 입력으로 문을 열지 않는다.
+            return true;
         }
 
         /// <summary>네트워크 소유자에게만 로컬 입력을 허용한다.</summary>
@@ -77,14 +144,36 @@ namespace DdaIT.Object.Character.Player
         /// <summary>씬의 UI 포인터 차단 서비스를 입력에 연결한다.</summary>
         public void BindUiPointerService(UiPointerBlockerService service) => _input.BindUiPointerService(service);
 
-        private void OnEnable() => RefreshInputState();
+        private void OnEnable()
+        {
+            _quickSlotSubscription = _input.QuickSlotRequested.Subscribe(SelectQuickSlot);
+            _input.TestItemRequested += AddTestPotion;
+            RefreshInputState();
+        }
+
+        private void AddTestPotion()
+        {
+            const int potionId = 1004;
+            if (_pawn.CanAct && TableManager.TryGetItem(potionId, out var potion))
+                Inventory.TryAdd(potion);
+        }
 
         private void OnDisable()
         {
+            _quickSlotSubscription?.Dispose();
+            _quickSlotSubscription = null;
             if (_input != null)
+            {
+                _input.TestItemRequested -= AddTestPotion;
                 _input.SetListening(false);
+            }
         }
 
-        private void OnDestroy() => _inventoryRequested.Dispose();
+        private void OnDestroy()
+        {
+            _selectedQuickSlot.Dispose();
+            _interactRequested.Dispose();
+            _inventoryRequested.Dispose();
+        }
     }
 }

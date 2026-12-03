@@ -26,6 +26,9 @@ namespace DdaIT.Object.Character
 
         private readonly Subject<PlayerVital> _vitalChanged = new();
         private IDisposable _damageSub;
+        private IDisposable _attackSub;
+        private IDisposable _interactSub;
+        private RunSimulation _simulation;
         private CharacterCommand _pending;
         private bool _hasCommand;
         private byte _assignedSlot;
@@ -52,6 +55,8 @@ namespace DdaIT.Object.Character
             _lifeState.OnValueChanged += OnLifeStateChanged;
             _pawn.SetSlot(Slot);
             _pawn.ApplyLifeState(_lifeState.Value);
+            _interactSub = _driver.InteractRequested.Subscribe(_ => RequestInteractRpc());
+            _attackSub = _driver.AttackRequested.Subscribe(_ => RequestAttack());
             RefreshInputAuthority();
         }
 
@@ -62,6 +67,10 @@ namespace DdaIT.Object.Character
             _vitals.OnValueChanged -= OnVitalsChanged;
             _lifeState.OnValueChanged -= OnLifeStateChanged;
             _hasCommand = false;
+            _interactSub?.Dispose();
+            _interactSub = null;
+            _attackSub?.Dispose();
+            _attackSub = null;
             _driver.SetInputAuthority(false);
             UnbindServer();
             _pawn.ApplyLifeState(LifeState.Absent);
@@ -112,12 +121,13 @@ namespace DdaIT.Object.Character
         }
 
         /// <summary>서버의 피격 이벤트와 무기 타격 수집을 연결한다.</summary>
-        public void BindServer(RunEvents events)
+        public void BindServer(RunEvents events, RunSimulation simulation)
         {
             if (!IsSpawned || !IsServer)
                 return;
 
             UnbindServer();
+            _simulation = simulation;
             _damageSub = events.DamageApplied.Subscribe(OnDamage);
             _pawn.SetHitAuthority(true);
         }
@@ -127,6 +137,7 @@ namespace DdaIT.Object.Character
         {
             _damageSub?.Dispose();
             _damageSub = null;
+            _simulation = null;
             _pawn.SetHitAuthority(false);
         }
 
@@ -163,12 +174,21 @@ namespace DdaIT.Object.Character
             };
         }
 
-        /// <summary>생존 중 승인된 공격을 모든 피어에 알린다.</summary>
-        public void ServerPlayAttack()
+        private void RequestAttack()
         {
-            if (IsServer && IsSpawned && _lifeState.Value == LifeState.Alive)
+            if (IsSpawned && IsOwner && _pawn.CanAct && _driver.InputEnabled)
+                RequestAttackRpc();
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RequestAttackRpc()
+        {
+            if (_simulation != null && _simulation.CanPlayerAct(Slot) && _pawn.TryPlayAttack())
                 AttackApproveRpc();
         }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RequestInteractRpc() => _simulation?.TryInteract(Slot);
 
         private void OnDamage(DamageApplied damage)
         {
@@ -191,8 +211,8 @@ namespace DdaIT.Object.Character
             _hasCommand = true;
         }
 
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void AttackApproveRpc() => _pawn.PlayAttack();
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void AttackApproveRpc() => _pawn.PlayReplicatedAttack();
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void PlayHitRpc() => _pawn.PlayHit();

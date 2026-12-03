@@ -16,7 +16,6 @@ namespace DdaIT.Object.Character.Player
         public Vector2 LookScreen;
         public bool Sprint;
         public bool Aim;
-        public bool AttackPressed;
         public bool InteractPressed;
         public bool InventoryPressed;
     }
@@ -24,13 +23,15 @@ namespace DdaIT.Object.Character.Player
     public sealed class LocalPlayerInput : CachedMonobehaviour
     {
         private PlayerInput_Actions _actions;
+        private InputAction[] _quickSlots;
 
         private UiPointerBlockerService _uiPointerService;
         private IDisposable _uiPointerSub;
 
         private readonly Subject<bool> _listeningChanged = new();
+        private readonly Subject<int> _quickSlotRequested = new();
 
-        private bool _attackQueued;
+        private readonly Subject<Unit> _attackRequested = new();
         private bool _interactQueued;
         private bool _inventoryQueued;
 
@@ -42,6 +43,9 @@ namespace DdaIT.Object.Character.Player
 
         public bool IsListening { get; private set; }
         public Observable<bool> ListeningChanged => _listeningChanged;
+        public event Action TestItemRequested;
+        public Observable<Unit> AttackRequested => _attackRequested;
+        public Observable<int> QuickSlotRequested => _quickSlotRequested;
 
         private bool CanProcessInput =>
             IsListening &&
@@ -54,6 +58,10 @@ namespace DdaIT.Object.Character.Player
 
             var player = _actions.Player;
 
+            _quickSlots = new[] { player.QuickSlot1, player.QuickSlot2, player.QuickSlot3, player.QuickSlot4, player.QuickSlot5 };
+            foreach (var slot in _quickSlots)
+                slot.performed += OnQuickSlot;
+
             player.Attack.started += OnAttack;
             player.Attack.canceled += OnAttackCanceled;
 
@@ -61,6 +69,9 @@ namespace DdaIT.Object.Character.Player
             player.Aim.canceled += OnAimCanceled;
 
             player.Interact.started += OnInteract;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            player.AddTestItem.performed += OnAddTestItem;
+#endif
             _actions.UI.Inventory.started += OnInventory;
         }
 
@@ -121,12 +132,10 @@ namespace DdaIT.Object.Character.Player
                     _aimStartedInWorld &&
                     player.Aim.IsPressed(),
 
-                AttackPressed = !blockPointer && _attackQueued,
                 InteractPressed = _interactQueued,
                 InventoryPressed = _inventoryQueued,
             };
 
-            _attackQueued = false;
             _interactQueued = false;
             _inventoryQueued = false;
 
@@ -155,8 +164,9 @@ namespace DdaIT.Object.Character.Player
 
             _leftOwnedByUi = blocked;
 
-            if (!blocked)
-                _attackQueued = true;
+            if (!blocked && !_inventoryQueued && !_actions.UI.Inventory.IsPressed() &&
+                _aimStartedInWorld && _actions.Player.Aim.IsPressed())
+                _attackRequested.OnNext(Unit.Default);
         }
 
         private void OnAttackCanceled(InputAction.CallbackContext context)
@@ -178,6 +188,12 @@ namespace DdaIT.Object.Character.Player
             _aimStartedInWorld = false;
         }
 
+        private void OnQuickSlot(InputAction.CallbackContext context)
+        {
+            if (CanProcessInput)
+                _quickSlotRequested.OnNext(Array.IndexOf(_quickSlots, context.action));
+        }
+
         private void OnInteract(InputAction.CallbackContext context)
         {
             if (CanProcessInput)
@@ -194,9 +210,14 @@ namespace DdaIT.Object.Character.Player
             }
         }
 
+        private void OnAddTestItem(InputAction.CallbackContext context)
+        {
+            if (CanProcessInput)
+                TestItemRequested?.Invoke();
+        }
+
         private void ResetPointerState()
         {
-            _attackQueued = false;
             _aimStartedInWorld = false;
             _pointerSuppressedFrame = Time.frameCount;
 
@@ -237,6 +258,9 @@ namespace DdaIT.Object.Character.Player
 
                 var player = _actions.Player;
                 
+                foreach (var slot in _quickSlots)
+                    slot.performed -= OnQuickSlot;
+
                 player.Attack.started -= OnAttack;
                 player.Attack.canceled -= OnAttackCanceled;
                 
@@ -244,6 +268,9 @@ namespace DdaIT.Object.Character.Player
                 player.Aim.canceled -= OnAimCanceled;
 
                 player.Interact.started -= OnInteract;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                player.AddTestItem.performed -= OnAddTestItem;
+#endif
                 _actions.UI.Inventory.started -= OnInventory;
 
                 _actions.Dispose();
@@ -251,6 +278,8 @@ namespace DdaIT.Object.Character.Player
             }
             
             _listeningChanged.Dispose();
+            _quickSlotRequested.Dispose();
+            _attackRequested.Dispose();
         }
     }
 }

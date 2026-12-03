@@ -8,7 +8,6 @@ namespace DdaIT.Object.Session
         private readonly RunState _state;
         private readonly RunEvents _events;
         private readonly ISimAuthority _authority;
-        private readonly float[] _attackCoolDown = new float[RunRules.MaxPlayer];
         private readonly float[] _downRemaining = new float[RunRules.MaxPlayer];
 
         public RunSimulation(RunState state, RunEvents events, ISimAuthority authority)
@@ -26,8 +25,6 @@ namespace DdaIT.Object.Session
             if (!_authority.IsHost)
                 return;
 
-            ClearAttackPulse();
-
             if(_state.phase != RunPhase.Playing)
                 return;
 
@@ -35,9 +32,6 @@ namespace DdaIT.Object.Session
 
             if(_state.phase != RunPhase.Playing)
                 return;
-
-            for (int i = 0; i < _attackCoolDown.Length; i++)
-                _attackCoolDown[i] = Mathf.Max(0f, _attackCoolDown[i] - deltaTime);
 
             for (int i = 0; i < commandCount; i++)
                 ApplyCommand(commands[i]);
@@ -48,7 +42,6 @@ namespace DdaIT.Object.Session
                 return;
 
             _downRemaining[slot.Value] = 0f;
-            _attackCoolDown[slot.Value] = 0f;
         }
 
         private void SetPlayerLifeState(int index, LifeState next){
@@ -69,7 +62,6 @@ namespace DdaIT.Object.Session
                 player.AnimationParams.IsAiming = false;
                 player.AnimationParams.MoveDirection = Vector3.zero;
                 player.AnimationParams.SpeedRatio = 0f;
-                player.AnimationParams.AttackPulse = false;
             }
         }
 
@@ -109,30 +101,17 @@ namespace DdaIT.Object.Session
             player.Aiming = cmd.Aim;
             player.AnimationParams.IsAiming = cmd.Aim;
             player.AnimationParams.SpeedRatio = cmd.SpeedRatio;
-
-            if (cmd.AttackPressed)
-                TryAttack(cmd.SlotId);
-
-            if (cmd.InteractPressed)
-                TryInteract(cmd.SlotId);
         }
 
-        private void TryAttack(SlotId slot)
+        /// <summary>진행 중인 런에서 해당 슬롯이 행동할 수 있는지 확인한다.</summary>
+        public bool CanPlayerAct(SlotId slot)
         {
             int i = slot.Value;
+            if (!_authority.IsHost || _state.phase != RunPhase.Playing || i >= _state.Players.Length)
+                return false;
+
             ref var player = ref _state.Players[i];
-
-            if(!player.IsJoined || player.LifeState != LifeState.Alive)
-                return;
-
-            if(!player.Aiming)
-                return;
-
-            if(_attackCoolDown[i] > 0f)
-                return;
-
-            _attackCoolDown[i] = RunRules.AttackCoolDown;
-            player.AnimationParams.AttackPulse = true;
+            return player.IsJoined && player.LifeState == LifeState.Alive;
         }
 
         /// <summary>
@@ -215,8 +194,12 @@ namespace DdaIT.Object.Session
                 TryPartyDown();
         }
 
-        private void TryInteract(SlotId slot)
+        /// <summary>호스트에서 소유자 슬롯의 문 상호작용을 처리한다.</summary>
+        public void TryInteract(SlotId slot)
         {
+            if (!CanPlayerAct(slot))
+                return;
+
             ref var player = ref _state.Players[slot.Value];
 
             for (int i = 0; i < _state.Doors.Length; i++)
@@ -259,17 +242,6 @@ namespace DdaIT.Object.Session
             }
 
             SetPhase(RunPhase.PartyDown);
-        }
-
-        private void ClearAttackPulse()
-        {
-            for (int i = 0; i < _state.Players.Length; i++)
-            {
-                ref var p = ref _state.Players[i];
-                var anim = p.AnimationParams;
-                anim.AttackPulse = false;
-                p.AnimationParams = anim;
-            }
         }
 
         private void SetPhase(RunPhase phase)

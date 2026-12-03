@@ -54,8 +54,6 @@ namespace DdaIT.Object.Session
 
                 var state = _state.Players[player.Slot.Value];
                 player.ServerPublish(state);
-                if (_state.phase == RunPhase.Playing && state.LifeState == LifeState.Alive && state.AnimationParams.AttackPulse)
-                    player.ServerPlayAttack();
             }
         }
     }

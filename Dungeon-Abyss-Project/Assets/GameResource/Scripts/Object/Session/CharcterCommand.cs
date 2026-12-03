@@ -5,32 +5,20 @@ namespace DdaIT.Object.Session
 {
     public struct CharacterCommand : INetworkSerializable
     {
+        // 수신한 호스트가 네트워크 객체의 슬롯을 지정한다.
         public SlotId SlotId;
         public Vector3 Position;
         public Vector3 MoveDirection;
         public float SpeedRatio;
-        public bool Sprint;
         public bool Aim;
-        public bool AttackPressed;
-        public bool InteractPressed;
         public float Yaw;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter{
-            byte slot = SlotId.Value;
-
-            serializer.SerializeValue(ref slot);
             serializer.SerializeValue(ref Position);
             serializer.SerializeValue(ref MoveDirection);
             serializer.SerializeValue(ref SpeedRatio);
-            serializer.SerializeValue(ref Sprint);
             serializer.SerializeValue(ref Aim);
-            serializer.SerializeValue(ref AttackPressed);
-            serializer.SerializeValue(ref InteractPressed);
             serializer.SerializeValue(ref Yaw);
-        
-            if(serializer.IsReader){
-                SlotId = new SlotId(slot);
-            }
         }
     }
 
@@ -40,7 +28,6 @@ namespace DdaIT.Object.Session
     public struct CharacterAnimationParams{
         public float SpeedRatio;
         public bool IsAiming;
-        public bool AttackPulse;
         public LifeState LifeState;
         public Vector3 MoveDirection;
     }

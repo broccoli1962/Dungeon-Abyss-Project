@@ -45,7 +45,6 @@ namespace DdaIT.Object.Management
 
             (_loopPrefab, _playerPrefab, _vcamPrefab, _sessionPrefab) = await UniTask.WhenAll(loopTask, playerTask, vcamTask, sessionTask);
 
-            await UIManager.PreloadAsync<InventoryPopup>();
             await hudTask;
         }
 
@@ -178,9 +177,9 @@ namespace DdaIT.Object.Management
             if (localPlayer == null)
                 return;
 
-            AttachLocal(localPlayer);
             var hud = await UIManager.OpenAsync<PlayerHudPanel>();
             hud.Bind(localPlayer);
+            AttachLocal(localPlayer, hud.Inventory);
             loop.Bind(session.Simulation, session.State, _players);
 
             network.OnClientConnectedCallback += OnClientConnected;
@@ -216,9 +215,9 @@ namespace DdaIT.Object.Management
                 return;
             }
 
-            AttachLocal(localPlayer);
             var hud = await UIManager.OpenAsync<PlayerHudPanel>();
             hud.Bind(localPlayer);
+            AttachLocal(localPlayer, hud.Inventory);
             await UniTask.NextFrame();
         }
 
@@ -292,7 +291,7 @@ namespace DdaIT.Object.Management
             _session.Simulation.ResetPlayerTimer(new SlotId(slot));
 
             playerNet.ServerPublish(player);
-            playerNet.BindServer(_session.Events);
+            playerNet.BindServer(_session.Events, _session.Simulation);
 
             _players[slot] = playerNet;
             _clientSlots[clientId] = slot;
@@ -333,10 +332,10 @@ namespace DdaIT.Object.Management
             return playerNet;
         }
 
-        private void AttachLocal(PlayerNetwork playerNet)
+        private void AttachLocal(PlayerNetwork playerNet, InventoryView inventory)
         {
             _localUi ??= new LocalPlayerUi();
-            _localUi.Bind(playerNet.LocalDriver, _uiPointerService);
+            _localUi.Bind(playerNet.LocalDriver, _uiPointerService, inventory);
             var vcamObject = UnityEngine.Object.Instantiate(_vcamPrefab);
             _vcamInstance = vcamObject;
 
