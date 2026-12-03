@@ -147,6 +147,60 @@ namespace DdaIT.Util.Input
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""AddTestItem"",
+                    ""type"": ""Button"",
+                    ""id"": ""db57dc14-cd80-4dc0-9c90-9561403e0b3c"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""QuickSlot1"",
+                    ""type"": ""Button"",
+                    ""id"": ""fd2215f7-a47e-4b7a-b128-458fedc255d2"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""QuickSlot2"",
+                    ""type"": ""Button"",
+                    ""id"": ""081e9c64-dfd6-4327-a1fb-d5159e0efc7c"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""QuickSlot3"",
+                    ""type"": ""Button"",
+                    ""id"": ""02343f72-fe37-4d92-8bae-485ef908a404"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""QuickSlot4"",
+                    ""type"": ""Button"",
+                    ""id"": ""b02a277a-21b5-4cde-aaae-974d7adaada6"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""QuickSlot5"",
+                    ""type"": ""Button"",
+                    ""id"": ""7f5e0fe9-2140-41b0-9558-c3a63bb16624"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -259,6 +313,72 @@ namespace DdaIT.Util.Input
                     ""action"": ""Interact"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f01e86a3-cb04-4315-a330-b108ae93a91d"",
+                    ""path"": ""<Keyboard>/f6"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""AddTestItem"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""3bb5f7c9-e7d1-4aab-bcc2-0676eb243d45"",
+                    ""path"": ""<Keyboard>/1"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""QuickSlot1"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""0ed96c86-7e64-4507-a177-6222b6db9f2b"",
+                    ""path"": ""<Keyboard>/2"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""QuickSlot2"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""2df44ab8-a1fa-4e23-bfa5-5adf267f2ef3"",
+                    ""path"": ""<Keyboard>/3"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""QuickSlot3"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""51a3c7d3-b740-4a0c-8e0e-1eed04fee59f"",
+                    ""path"": ""<Keyboard>/4"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""QuickSlot4"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""cd130ef3-f439-4e53-90b3-324673f8d6cf"",
+                    ""path"": ""<Keyboard>/5"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""QuickSlot5"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         },
@@ -361,6 +481,12 @@ namespace DdaIT.Util.Input
             m_Player_Aim = m_Player.FindAction("Aim", throwIfNotFound: true);
             m_Player_Sprint = m_Player.FindAction("Sprint", throwIfNotFound: true);
             m_Player_Interact = m_Player.FindAction("Interact", throwIfNotFound: true);
+            m_Player_AddTestItem = m_Player.FindAction("AddTestItem", throwIfNotFound: true);
+            m_Player_QuickSlot1 = m_Player.FindAction("QuickSlot1", throwIfNotFound: true);
+            m_Player_QuickSlot2 = m_Player.FindAction("QuickSlot2", throwIfNotFound: true);
+            m_Player_QuickSlot3 = m_Player.FindAction("QuickSlot3", throwIfNotFound: true);
+            m_Player_QuickSlot4 = m_Player.FindAction("QuickSlot4", throwIfNotFound: true);
+            m_Player_QuickSlot5 = m_Player.FindAction("QuickSlot5", throwIfNotFound: true);
             // UI
             m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
             m_UI_RightClick = m_UI.FindAction("RightClick", throwIfNotFound: true);
@@ -454,6 +580,12 @@ namespace DdaIT.Util.Input
         private readonly InputAction m_Player_Aim;
         private readonly InputAction m_Player_Sprint;
         private readonly InputAction m_Player_Interact;
+        private readonly InputAction m_Player_AddTestItem;
+        private readonly InputAction m_Player_QuickSlot1;
+        private readonly InputAction m_Player_QuickSlot2;
+        private readonly InputAction m_Player_QuickSlot3;
+        private readonly InputAction m_Player_QuickSlot4;
+        private readonly InputAction m_Player_QuickSlot5;
         /// <summary>
         /// Provides access to input actions defined in input action map "Player".
         /// </summary>
@@ -489,6 +621,30 @@ namespace DdaIT.Util.Input
             /// Provides access to the underlying input action "Player/Interact".
             /// </summary>
             public InputAction @Interact => m_Wrapper.m_Player_Interact;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/AddTestItem".
+            /// </summary>
+            public InputAction @AddTestItem => m_Wrapper.m_Player_AddTestItem;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/QuickSlot1".
+            /// </summary>
+            public InputAction @QuickSlot1 => m_Wrapper.m_Player_QuickSlot1;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/QuickSlot2".
+            /// </summary>
+            public InputAction @QuickSlot2 => m_Wrapper.m_Player_QuickSlot2;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/QuickSlot3".
+            /// </summary>
+            public InputAction @QuickSlot3 => m_Wrapper.m_Player_QuickSlot3;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/QuickSlot4".
+            /// </summary>
+            public InputAction @QuickSlot4 => m_Wrapper.m_Player_QuickSlot4;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/QuickSlot5".
+            /// </summary>
+            public InputAction @QuickSlot5 => m_Wrapper.m_Player_QuickSlot5;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -533,6 +689,24 @@ namespace DdaIT.Util.Input
                 @Interact.started += instance.OnInteract;
                 @Interact.performed += instance.OnInteract;
                 @Interact.canceled += instance.OnInteract;
+                @AddTestItem.started += instance.OnAddTestItem;
+                @AddTestItem.performed += instance.OnAddTestItem;
+                @AddTestItem.canceled += instance.OnAddTestItem;
+                @QuickSlot1.started += instance.OnQuickSlot1;
+                @QuickSlot1.performed += instance.OnQuickSlot1;
+                @QuickSlot1.canceled += instance.OnQuickSlot1;
+                @QuickSlot2.started += instance.OnQuickSlot2;
+                @QuickSlot2.performed += instance.OnQuickSlot2;
+                @QuickSlot2.canceled += instance.OnQuickSlot2;
+                @QuickSlot3.started += instance.OnQuickSlot3;
+                @QuickSlot3.performed += instance.OnQuickSlot3;
+                @QuickSlot3.canceled += instance.OnQuickSlot3;
+                @QuickSlot4.started += instance.OnQuickSlot4;
+                @QuickSlot4.performed += instance.OnQuickSlot4;
+                @QuickSlot4.canceled += instance.OnQuickSlot4;
+                @QuickSlot5.started += instance.OnQuickSlot5;
+                @QuickSlot5.performed += instance.OnQuickSlot5;
+                @QuickSlot5.canceled += instance.OnQuickSlot5;
             }
 
             /// <summary>
@@ -562,6 +736,24 @@ namespace DdaIT.Util.Input
                 @Interact.started -= instance.OnInteract;
                 @Interact.performed -= instance.OnInteract;
                 @Interact.canceled -= instance.OnInteract;
+                @AddTestItem.started -= instance.OnAddTestItem;
+                @AddTestItem.performed -= instance.OnAddTestItem;
+                @AddTestItem.canceled -= instance.OnAddTestItem;
+                @QuickSlot1.started -= instance.OnQuickSlot1;
+                @QuickSlot1.performed -= instance.OnQuickSlot1;
+                @QuickSlot1.canceled -= instance.OnQuickSlot1;
+                @QuickSlot2.started -= instance.OnQuickSlot2;
+                @QuickSlot2.performed -= instance.OnQuickSlot2;
+                @QuickSlot2.canceled -= instance.OnQuickSlot2;
+                @QuickSlot3.started -= instance.OnQuickSlot3;
+                @QuickSlot3.performed -= instance.OnQuickSlot3;
+                @QuickSlot3.canceled -= instance.OnQuickSlot3;
+                @QuickSlot4.started -= instance.OnQuickSlot4;
+                @QuickSlot4.performed -= instance.OnQuickSlot4;
+                @QuickSlot4.canceled -= instance.OnQuickSlot4;
+                @QuickSlot5.started -= instance.OnQuickSlot5;
+                @QuickSlot5.performed -= instance.OnQuickSlot5;
+                @QuickSlot5.canceled -= instance.OnQuickSlot5;
             }
 
             /// <summary>
@@ -773,6 +965,48 @@ namespace DdaIT.Util.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnInteract(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "AddTestItem" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAddTestItem(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "QuickSlot1" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnQuickSlot1(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "QuickSlot2" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnQuickSlot2(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "QuickSlot3" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnQuickSlot3(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "QuickSlot4" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnQuickSlot4(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "QuickSlot5" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnQuickSlot5(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "UI" which allows adding and removing callbacks.

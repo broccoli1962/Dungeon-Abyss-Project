@@ -1,4 +1,4 @@
-﻿// Auto Generate Code.
+// Auto Generate Code.
 using System.Collections.Generic;
 
 namespace DdaIT.AddressableKey
@@ -10,6 +10,7 @@ namespace DdaIT.AddressableKey
             private static readonly Dictionary<string, string> Keys = new Dictionary<string, string>()
             {
                 { "AudioSource", "Assets/GameResource/Prefab/InGame/AudioSource.prefab" },
+                { "ItemBox", "Assets/GameResource/Prefab/InGame/Common/ItemBox.prefab" },
                 { "HostRunLoop", "Assets/GameResource/Prefab/InGame/HostRunLoop.prefab" },
                 { "Goblin", "Assets/GameResource/Prefab/InGame/Monster/Goblin.prefab" },
                 { "Player", "Assets/GameResource/Prefab/InGame/Player/Player.prefab" },
@@ -48,7 +49,9 @@ namespace DdaIT.AddressableKey
         {
             private static readonly Dictionary<string, string> Keys = new Dictionary<string, string>()
             {
+                { "InvItems", "InvItems" },
                 { "CharacterSlotOutLine", "Assets/GameResource/Images/GameUI/Borders/CharacterSlotOutLine.png" },
+                { "InventoryBagBackground", "Assets/GameResource/Images/GameUI/Borders/InventoryBagBackground.png" },
                 { "UICircleIconSmall", "Assets/GameResource/Images/GameUI/Borders/UICircleIconSmall.png" },
                 { "UICircleIconSmallFillMask", "Assets/GameResource/Images/GameUI/Borders/UICircleIconSmallFillMask.png" },
                 { "UIPanelIcon", "Assets/GameResource/Images/GameUI/Borders/UIPanelIcon.png" },
@@ -79,8 +82,8 @@ namespace DdaIT.AddressableKey
                 { "UIRoot", "Assets/GameResource/Prefab/UI/Common/UIRoot.prefab" },
                 { "TitlePanel", "Assets/GameResource/Prefab/UI/Panel/TitlePanel.prefab" },
                 { "ClientPopup", "Assets/GameResource/Prefab/UI/Popup/ClientPopup.prefab" },
+                { "DiscardItemPopup", "Assets/GameResource/Prefab/UI/Popup/DiscardItemPopup.prefab" },
                 { "HostPopup", "Assets/GameResource/Prefab/UI/Popup/HostPopup.prefab" },
-                { "InventoryPopup", "Assets/GameResource/Prefab/UI/Popup/InventoryPopup.prefab" },
                 { "OptionPopup", "Assets/GameResource/Prefab/UI/Popup/OptionPopup.prefab" },
             };
 

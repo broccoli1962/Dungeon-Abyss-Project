@@ -11,21 +11,23 @@ namespace DdaIT.Object.Character.Player
     {
         private readonly CompositeDisposable _subscriptions = new();
         private LocalPlayerDriver _driver;
-        private UiPointerBlockerService _pointer;
-        private InventoryPopup _popup;
-        private IDisposable _closeSubscription;
+        private InventoryView _inventory;
         private bool _ownsCursor;
         private CursorLockMode _previousLockMode;
         private bool _previousCursorVisible;
 
-        /// <summary>이 씬의 로컬 입력과 인벤토리 UI를 연결한다.</summary>
-        public void Bind(LocalPlayerDriver driver, UiPointerBlockerService pointer)
+        /// <summary>씬의 로컬 입력과 HUD 인벤토리를 연결한다.</summary>
+        public void Bind(LocalPlayerDriver driver, UiPointerBlockerService pointer, InventoryView inventory)
         {
             Dispose();
             _driver = driver;
-            _pointer = pointer;
+            _inventory = inventory;
             driver.BindUiPointerService(pointer);
+            inventory.Bind(pointer, driver.Inventory, driver.DropHeldStack);
+            inventory.BagClosed += RestoreCursor;
             driver.InventoryRequested.Subscribe(_ => ToggleInventory()).AddTo(_subscriptions);
+            UIManager.OnBackEmpty.Subscribe(_ => CloseInventory()).AddTo(_subscriptions);
+            driver.SelectedQuickSlot.Subscribe(inventory.RenderQuickSlotSelection).AddTo(_subscriptions);
             driver.InputEnabledChanged.Subscribe(enabled =>
             {
                 if (!enabled)
@@ -35,41 +37,28 @@ namespace DdaIT.Object.Character.Player
 
         private void ToggleInventory()
         {
-            if (_driver == null || !_driver.InputEnabled || GameStateUtil.IsQuitting)
+            if (!_driver.InputEnabled || !_inventory.isActiveAndEnabled || GameStateUtil.IsQuitting)
                 return;
 
-            if (_popup != null)
+            if (_inventory.IsBagOpen)
             {
                 CloseInventory();
                 return;
             }
 
-            _popup = UIManager.Open<InventoryPopup>();
-            if (_popup == null)
-                return;
-
-            _closeSubscription = _popup.Closed.Subscribe(_ => ReleasePopup());
-            _popup.Initialize(_pointer);
             _previousLockMode = Cursor.lockState;
             _previousCursorVisible = Cursor.visible;
             _ownsCursor = true;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            _inventory.SetBagOpen(true);
         }
 
-        /// <summary>인벤토리에 닫기를 요청한다. 닫힘 이벤트에서 커서를 복구한다.</summary>
+        /// <summary>가방을 접고 커서를 복구한다.</summary>
         public void CloseInventory()
         {
-            if (_popup != null && !GameStateUtil.IsQuitting)
-                _popup.RequestClose();
-        }
-
-        private void ReleasePopup()
-        {
-            _closeSubscription?.Dispose();
-            _closeSubscription = null;
-            _popup = null;
-            RestoreCursor();
+            if (_inventory != null)
+                _inventory.SetBagOpen(false);
         }
 
         private void RestoreCursor()
@@ -85,16 +74,20 @@ namespace DdaIT.Object.Character.Player
             }
         }
 
-        /// <summary>씬 종료나 재연결 시 팝업, 커서, 포인터와 구독을 정리한다.</summary>
+        /// <summary>씬 종료나 재연결 시 구독과 포인터 연결을 해제한다.</summary>
         public void Dispose()
         {
             _subscriptions.Clear();
-            CloseInventory();
-            ReleasePopup();
-            if (_driver != null)
-                _driver.BindUiPointerService(null);
+            if (_inventory != null)
+            {
+                CloseInventory();
+                _inventory.BagClosed -= RestoreCursor;
+                _inventory.Bind(null, null, null);
+                _inventory = null;
+            }
+            RestoreCursor();
+            _driver?.BindUiPointerService(null);
             _driver = null;
-            _pointer = null;
         }
     }
 }
