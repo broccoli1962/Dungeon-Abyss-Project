@@ -96,6 +96,13 @@ namespace DdaIT.Object.Character.Player
             }
         }
 
+        /// <summary>이전 원격 공격의 재생을 끝내고 다음 공격 전이를 준비한다.</summary>
+        public void ResetAttackLayer()
+        {
+            if (_attackLayer >= 0)
+                _animator.Play(EmptyAttackState, _attackLayer, 0f);
+        }
+
         public void PlayHit(){
             if(_lifeState != LifeState.Alive){
                 return;
