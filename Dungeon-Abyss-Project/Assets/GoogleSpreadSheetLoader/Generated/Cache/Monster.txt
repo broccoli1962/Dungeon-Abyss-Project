@@ -1,0 +1,20 @@
+[
+  [
+    "id-int",
+    "key-string",
+    "displayName-string",
+    "maxHp-int",
+    "attack-int",
+    "walkSpeed-float",
+    "runSpeed-float"
+  ],
+  [
+    "2001",
+    "Goblin",
+    "고블린",
+    "30",
+    "5",
+    "2",
+    "4"
+  ]
+]

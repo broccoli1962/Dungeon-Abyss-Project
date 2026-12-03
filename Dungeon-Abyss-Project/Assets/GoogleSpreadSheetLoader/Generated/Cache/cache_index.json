@@ -1,0 +1,20 @@
+{
+    "cacheInfos": [
+        {
+            "spreadSheetId": "1jqAo6nV32eZNfsicZXXaLR7C-RbFhkdhkRaXbhJMaHY",
+            "spreadSheetName": "DungeonAbyssData",
+            "sheetName": "Monster",
+            "fileName": "Monster.txt",
+            "lastUpdated": "2026-11-26T18:37:47.2229219+09:00",
+            "tableStyle": 0
+        },
+        {
+            "spreadSheetId": "1jqAo6nV32eZNfsicZXXaLR7C-RbFhkdhkRaXbhJMaHY",
+            "spreadSheetName": "DungeonAbyssData",
+            "sheetName": "Item",
+            "fileName": "Item.txt",
+            "lastUpdated": "2026-11-26T19:28:35.5120341+09:00",
+            "tableStyle": 0
+        }
+    ]
+}

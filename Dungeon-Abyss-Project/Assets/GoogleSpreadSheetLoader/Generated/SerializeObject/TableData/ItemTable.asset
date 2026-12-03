@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28a8ca784f6b4dd4ba87b0c302cb3fe7, type: 3}
+  m_Name: ItemTable
+  m_EditorClassIdentifier: Assembly-CSharp::ItemTable
+  dataList:
+  - _id: 1001
+    _key: SmallPotion
+    _displayName: "\uC18C\uD615 \uD68C\uBCF5 \uBB3C\uC57D"
+    _category: Consumable
+    _maxStack: 5
+    _iconKey: 
+  - _id: 1002
+    _key: IronScrap
+    _displayName: "\uACE0\uCCA0 \uC870\uAC01"
+    _category: Material
+    _maxStack: 20
+    _iconKey: 
+  - _id: 1003
+    _key: TrainingSword
+    _displayName: "\uD6C8\uB828\uC6A9 \uAC80"
+    _category: Equipment
+    _maxStack: 1
+    _iconKey: sword
+  - _id: 1004
+    _key: Apple
+    _displayName: "\uC0AC\uACFC"
+    _category: Consumable
+    _maxStack: 5
+    _iconKey: apple
+  - _id: 1005
+    _key: Ring
+    _displayName: "\uBC18\uC9C0"
+    _category: Equipment
+    _maxStack: 1
+    _iconKey: rings

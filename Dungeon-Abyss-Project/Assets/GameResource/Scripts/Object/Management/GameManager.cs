@@ -25,7 +25,7 @@ namespace DdaIT.Object.Management
         {
             DisplaySettings.ApplySaved();
             await AudioManager.InitMixer();
-            //TableManager.Init();
+            TableManager.Init();
         }
 
         private void StartGameplay_Internal()

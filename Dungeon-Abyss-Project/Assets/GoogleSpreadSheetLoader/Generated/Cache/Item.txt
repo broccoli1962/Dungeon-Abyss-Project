@@ -1,0 +1,48 @@
+[
+  [
+    "id-int",
+    "key-string",
+    "displayName-string",
+    "category-string",
+    "maxStack-int",
+    "iconKey-string"
+  ],
+  [
+    "1001",
+    "SmallPotion",
+    "소형 회복 물약",
+    "Consumable",
+    "5"
+  ],
+  [
+    "1002",
+    "IronScrap",
+    "고철 조각",
+    "Material",
+    "20"
+  ],
+  [
+    "1003",
+    "TrainingSword",
+    "훈련용 검",
+    "Equipment",
+    "1",
+    "sword"
+  ],
+  [
+    "1004",
+    "Apple",
+    "사과",
+    "Consumable",
+    "5",
+    "apple"
+  ],
+  [
+    "1005",
+    "Ring",
+    "반지",
+    "Equipment",
+    "1",
+    "rings"
+  ]
+]
