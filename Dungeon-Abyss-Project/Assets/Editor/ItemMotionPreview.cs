@@ -12,6 +12,10 @@ namespace DdaIT.EditorTools
         private const string Longbow = Explorer + "Animations/Longbow/AN_Explorer_Longbow_Standing";
         private const string Consumables = Explorer + "Animations/Consumables/AN_Explorer_";
         private const string Props = "Assets/GameResource/Prefab/InGame/HandItems/";
+        private const string BOW_PREFAB = Explorer + "Equipment/WoodlandBow/ExplorerWoodenBow.prefab";
+        private const string SWORD_PREFAB = Explorer + "Equipment/IronSword/ExplorerIronSword.prefab";
+        private const string ARROW_PREFAB = Explorer + "Equipment/IronArrow/ExplorerIronArrow.prefab";
+        private const float ARROW_FLIGHT_SECONDS = .4f;
         private readonly AnimationClip _idle = Load<AnimationClip>(Swing + "Idle.anim");
         private readonly AnimationClip _guard = Load<AnimationClip>(Swing + "AimIdle.anim");
         private readonly AnimationClip _slash = Load<AnimationClip>(Swing + "Attack.anim");
@@ -27,7 +31,12 @@ namespace DdaIT.EditorTools
         private readonly Transform _arm, _elbow, _right, _head, _chest;
         private readonly Dictionary<PreviewItem, GameObject> _props = new();
         private readonly HandGrip _rightGrip, _leftGrip;
-        private readonly Transform[] _bowSegments = new Transform[7];
+        private readonly Transform[] _bowSegments = Array.Empty<Transform>();
+        private readonly Transform _bowModel, _arrowModel;
+        private readonly SkinnedMeshRenderer _bowRenderer;
+        private readonly int _drawShape;
+        private readonly float _restDepth, _drawnDepth;
+        private readonly float _swordGripOffset;
         private readonly Transform[] _bones;
         private readonly Pose[] _transitionPose;
         private double _blendStart = double.NegativeInfinity;
@@ -82,21 +91,33 @@ namespace DdaIT.EditorTools
                 _leftGrip = new HandGrip(this, "L");
                 _bones = _chest.root.GetComponentsInChildren<Transform>(true);
                 _transitionPose = new Pose[_bones.Length];
-                var wood = Load<Material>(Props + "Cork.mat");
-                var stringMaterial = Load<Material>(Props + "Iron.mat");
-                for (int i = 0; i < _bowSegments.Length; i++)
+                var bowPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BOW_PREFAB);
+                if (bowPrefab != null)
                 {
-                    var segment = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    _preview.AddSingleGO(segment);
-                    UnityEngine.Object.DestroyImmediate(segment.GetComponent<Collider>());
-                    segment.GetComponent<Renderer>().sharedMaterial = i < 5 ? wood : stringMaterial;
-                    _bowSegments[i] = segment.transform;
+                    var bow = _preview.InstantiatePrefabInScene(bowPrefab);
+                    _props.Add(PreviewItem.Bow, bow);
+                    _bowModel = bow.transform;
+                    _bowRenderer = bow.GetComponentInChildren<SkinnedMeshRenderer>();
+                    _drawShape = _bowRenderer.sharedMesh.GetBlendShapeIndex("Draw");
+                    _restDepth = -_bowModel.Find("NockRest").localPosition.z;
+                    _drawnDepth = -_bowModel.Find("NockDrawn").localPosition.z;
                 }
-                AddProp(PreviewItem.Potion, Props + "SmallPotion.prefab");
-                AddProp(PreviewItem.Apple, Props + "Apple.prefab");
-                AddProp(PreviewItem.Scrap, Props + "IronScrap.prefab");
-                AddProp(PreviewItem.Ring, Props + "Ring.prefab");
-                AddProp(PreviewItem.Sword, "Assets/GameResource/Prefab/InGame/Weapon/TestSword.prefab");
+                else
+                    _bowSegments = CreatePlaceholderBow();
+                var arrowPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ARROW_PREFAB);
+                if (arrowPrefab != null)
+                    _arrowModel = _preview.InstantiatePrefabInScene(arrowPrefab).transform;
+                AddProp(PreviewItem.Potion, Load<GameObject>(Props + "SmallPotion.prefab"));
+                AddProp(PreviewItem.Apple, Load<GameObject>(Props + "Apple.prefab"));
+                AddProp(PreviewItem.Scrap, Load<GameObject>(Props + "IronScrap.prefab"));
+                AddProp(PreviewItem.Ring, Load<GameObject>(Props + "Ring.prefab"));
+                var sword = AssetDatabase.LoadAssetAtPath<GameObject>(SWORD_PREFAB);
+                if (sword == null)
+                {
+                    sword = Load<GameObject>("Assets/GameResource/Prefab/InGame/Weapon/TestSword.prefab");
+                    _swordGripOffset = .27f;
+                }
+                AddProp(PreviewItem.Sword, sword);
                 Playback = new ItemMotionPlayback(_draw.length, _release.length);
                 _preview.cameraFieldOfView = 31f;
                 _preview.camera.nearClipPlane = .01f;
@@ -120,12 +141,28 @@ namespace DdaIT.EditorTools
             throw new InvalidOperationException("탐험가 리그에서 본을 찾을 수 없습니다. " + name);
         }
 
-        private void AddProp(PreviewItem item, string path)
+        private void AddProp(PreviewItem item, GameObject prefab)
         {
-            var prop = _preview.InstantiatePrefabInScene(Load<GameObject>(path));
+            var prop = _preview.InstantiatePrefabInScene(prefab);
             prop.transform.SetParent(_right, false);
             if (item == PreviewItem.Apple) prop.transform.localScale *= 1.25f;
             _props.Add(item,prop);
+        }
+
+        private Transform[] CreatePlaceholderBow()
+        {
+            var wood = Load<Material>(Props + "Cork.mat");
+            var stringMaterial = Load<Material>(Props + "Iron.mat");
+            var segments = new Transform[7];
+            for (int i = 0; i < segments.Length; i++)
+            {
+                var segment = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                _preview.AddSingleGO(segment);
+                UnityEngine.Object.DestroyImmediate(segment.GetComponent<Collider>());
+                segment.GetComponent<Renderer>().sharedMaterial = i < 5 ? wood : stringMaterial;
+                segments[i] = segment.transform;
+            }
+            return segments;
         }
 
         internal void Equip(PreviewItem item, double now)
@@ -135,6 +172,7 @@ namespace DdaIT.EditorTools
             _blendStart = double.NegativeInfinity;
             foreach (var segment in _bowSegments) segment.gameObject.SetActive(item == PreviewItem.Bow);
             foreach (var pair in _props) pair.Value.SetActive(pair.Key == item);
+            if (_arrowModel != null) _arrowModel.gameObject.SetActive(false);
             Sample(now);
         }
 
@@ -158,8 +196,8 @@ namespace DdaIT.EditorTools
         {
             Sample(now);
             if (!Playback.Attack(now, ActionClip?.length ?? 0f) || Playback.Item != PreviewItem.Bow) return;
-            _arrowOrigin = _leftGrip.Center;
-            _arrowDirection = (_leftGrip.Center - _rightGrip.Pinch).normalized;
+            _arrowOrigin = _arrowModel != null ? _arrowModel.position : _leftGrip.Center;
+            _arrowDirection = _arrowModel != null ? _arrowModel.forward : (_leftGrip.Center - _rightGrip.Pinch).normalized;
             _shotTime = now;
         }
 
@@ -197,7 +235,8 @@ namespace DdaIT.EditorTools
                         bone.localPosition = Vector3.Lerp(_transitionPose[i].position, bone.localPosition, blend);
                         bone.localRotation = Quaternion.Slerp(_transitionPose[i].rotation, bone.localRotation, blend);
                     }
-                FitBow(now);
+                Vector3 nock = FitBow(now);
+                if (_arrowModel != null) FitArrow(now, nock);
             }
             else if (item != PreviewItem.Empty)
             {
@@ -207,7 +246,7 @@ namespace DdaIT.EditorTools
                 Vector3 grip = item == PreviewItem.Ring ? _rightGrip.Pinch : _rightGrip.Center;
                 // 병목, 검 손잡이, 반지 테두리가 각각 파지점에 오도록 모델 원점을 보정한다.
                 float offset = item switch {
-                    PreviewItem.Potion => -.033f, PreviewItem.Sword => .27f,
+                    PreviewItem.Potion => -.033f, PreviewItem.Sword => _swordGripOffset,
                     PreviewItem.Ring => -.037f, _ => 0f
                 };
                 prop.position = grip + prop.up * offset;
@@ -242,14 +281,25 @@ namespace DdaIT.EditorTools
             joint.rotation = delta*joint.rotation;
         }
 
-        private void FitBow(double now)
+        private Vector3 FitBow(double now)
         {
             Vector3 grip = _leftGrip.Center;
+            float draw = Playback.DrawAmount(now);
+            if (_bowModel != null)
+            {
+                // 모델 원점은 손잡이이고 당김 형상의 시위 중앙은 로컬 -Z 축을 따라 움직인다.
+                Vector3 nockOffset = Vector3.Lerp(-_actor.transform.forward * _restDepth,
+                    _rightGrip.Pinch - grip, draw);
+                _bowModel.SetPositionAndRotation(grip, Quaternion.LookRotation(-nockOffset, _leftGrip.Up));
+                float weight = Mathf.InverseLerp(_restDepth, _drawnDepth, nockOffset.magnitude);
+                _bowRenderer.SetBlendShapeWeight(_drawShape, weight * 100f);
+                return grip - _bowModel.forward * Mathf.Lerp(_restDepth, _drawnDepth, weight);
+            }
             float height = Vector3.Distance(_actor.transform.position, _head.position);
             Vector3 up = _leftGrip.Up * height * .29f;
             Vector3 back = -_actor.transform.forward * height * .07f;
             Vector3 top = grip + up + back, bottom = grip - up + back;
-            Vector3 nock = Vector3.Lerp((top + bottom) * .5f, _rightGrip.Pinch, Playback.DrawAmount(now));
+            Vector3 nock = Vector3.Lerp((top + bottom) * .5f, _rightGrip.Pinch, draw);
             Segment(0, grip - up * .15f, grip + up * .15f, .031f);
             Segment(1, grip + up * .15f, grip + up * .58f, .024f);
             Segment(2, grip + up * .58f, top, .017f);
@@ -257,6 +307,27 @@ namespace DdaIT.EditorTools
             Segment(4, grip - up * .58f, bottom, .017f);
             Segment(5, top, nock, .003f);
             Segment(6, nock, bottom, .003f);
+            return nock;
+        }
+
+        private void FitArrow(double now, Vector3 nock)
+        {
+            float flight = (float)(now - _shotTime);
+            bool flying = flight >= 0 && flight < ARROW_FLIGHT_SECONDS;
+            bool nocked = Playback.Phase is MotionPhase.Drawing or MotionPhase.Holding or MotionPhase.Lowering;
+            _arrowModel.gameObject.SetActive(flying || nocked);
+            if (flying)
+            {
+                float height = Vector3.Distance(_actor.transform.position, _head.position);
+                _arrowModel.position = _arrowOrigin + _arrowDirection * (height * 4f * flight);
+            }
+            else if (nocked)
+            {
+                Vector3 up = _bowModel != null ? _bowModel.up : _leftGrip.Up;
+                Vector3 right = Vector3.Cross(up, _leftGrip.Center - nock).normalized;
+                Vector3 guide = _leftGrip.Center + up * .045f + right * .022f;
+                _arrowModel.SetPositionAndRotation(nock, Quaternion.LookRotation(guide - nock, up));
+            }
         }
 
         private void Segment(int index, Vector3 start, Vector3 end, float width)
@@ -271,14 +342,15 @@ namespace DdaIT.EditorTools
         {
             Sample(now);
             var camera = _preview.camera;
-            var center = Vector3.Lerp(_actor.transform.position,_head.position,.62f);
+            bool showingBow = Playback.Item == PreviewItem.Bow;
+            var center = Vector3.Lerp(_actor.transform.position,_head.position,showingBow ? .66f : .62f);
             float height = Mathf.Max(.5f,Vector3.Distance(_actor.transform.position,_head.position));
-            camera.transform.position = center + Quaternion.Euler(-5,yaw,0)*Vector3.forward*(height*2.6f);
+            camera.transform.position = center + Quaternion.Euler(-5,yaw,0)*Vector3.forward*(height*(showingBow ? 2.85f : 2.6f));
             camera.transform.LookAt(center);
             _preview.BeginPreview(rect,GUIStyle.none);
             _preview.Render(true);
             GUI.DrawTexture(rect,_preview.EndPreview(),ScaleMode.StretchToFill);
-            if (Playback.Item != PreviewItem.Bow) return;
+            if (Playback.Item != PreviewItem.Bow || _arrowModel != null) return;
 
             Vector3 Point(Vector3 world)
             {
@@ -289,7 +361,7 @@ namespace DdaIT.EditorTools
             Handles.BeginGUI();
             Handles.color = Color.white;
             float flight = (float)(now-_shotTime);
-            if (flight >= 0 && flight < .4f)
+            if (flight >= 0 && flight < ARROW_FLIGHT_SECONDS)
             {
                 var tip = _arrowOrigin + _arrowDirection*(height*(.6f+4f*flight));
                 Handles.DrawAAPolyLine(3,Point(tip-_arrowDirection*height*.4f),Point(tip));

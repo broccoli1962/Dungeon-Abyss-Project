@@ -6,7 +6,7 @@ namespace DdaIT.EditorTools
 {
     internal sealed class ItemMotionTestWindow : EditorWindow
     {
-        private static readonly string[] ItemNames = { "빈손", "물약", "고철", "훈련용 검", "사과", "반지", "활" };
+        private static readonly string[] ItemNames = { "빈손", "물약", "고철", "검", "사과", "반지", "활" };
         private static readonly string[] PhaseNames = { "대기", "조준", "시위 당기기", "최대 당김 유지", "아이템 동작", "발사 후 회복", "시위 풀기" };
         private ItemMotionPreview _preview;
         private string _error;
