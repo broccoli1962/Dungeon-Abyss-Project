@@ -10,10 +10,13 @@ namespace DdaIT.EditorTools
         private const string Explorer = "Assets/GameResource/External/Models/ExplorerPlayer/";
         private const string Swing = Explorer + "Animations/SwingAnything/AN_Explorer_";
         private const string Longbow = Explorer + "Animations/Longbow/AN_Explorer_Longbow_Standing";
+        private const string Consumables = Explorer + "Animations/Consumables/AN_Explorer_";
         private const string Props = "Assets/GameResource/Prefab/InGame/HandItems/";
         private readonly AnimationClip _idle = Load<AnimationClip>(Swing + "Idle.anim");
         private readonly AnimationClip _guard = Load<AnimationClip>(Swing + "AimIdle.anim");
         private readonly AnimationClip _slash = Load<AnimationClip>(Swing + "Attack.anim");
+        private readonly AnimationClip _eat = Load<AnimationClip>(Consumables + "EatApple.anim");
+        private readonly AnimationClip _drink = Load<AnimationClip>(Consumables + "DrinkPotion.anim");
         private readonly AnimationClip _bowIdle = Load<AnimationClip>(Longbow + "Idle01.anim");
         private readonly AnimationClip _draw = Load<AnimationClip>(Longbow + "DrawArrow.anim");
         private readonly AnimationClip _hold = Load<AnimationClip>(Longbow + "AimIdle01.anim");
@@ -26,6 +29,13 @@ namespace DdaIT.EditorTools
         private double _shotTime = double.NegativeInfinity;
         internal ItemMotionPlayback Playback { get; }
         internal Vector3 RightHand => _right.position;
+        private AnimationClip ActionClip => Playback.Item switch
+        {
+            PreviewItem.Sword => _slash,
+            PreviewItem.Apple => _eat,
+            PreviewItem.Potion => _drink,
+            _ => null
+        };
 
         internal ItemMotionPreview()
         {
@@ -45,7 +55,7 @@ namespace DdaIT.EditorTools
                 AddProp(PreviewItem.Scrap, Props + "IronScrap.prefab");
                 AddProp(PreviewItem.Ring, Props + "Ring.prefab");
                 AddProp(PreviewItem.Sword, "Assets/GameResource/Prefab/InGame/Weapon/TestSword.prefab");
-                Playback = new ItemMotionPlayback(_draw.length, _release.length, _slash.length);
+                Playback = new ItemMotionPlayback(_draw.length, _release.length);
                 _preview.cameraFieldOfView = 31f;
                 _preview.camera.nearClipPlane = .01f;
                 _preview.camera.farClipPlane = 100f;
@@ -92,19 +102,21 @@ namespace DdaIT.EditorTools
         internal void Attack(double now)
         {
             Sample(now);
-            if (!Playback.Attack(now) || Playback.Item != PreviewItem.Bow) return;
+            if (!Playback.Attack(now, ActionClip?.length ?? 0f) || Playback.Item != PreviewItem.Bow) return;
             _arrowOrigin = _left.position;
             _arrowDirection = (_left.position - _right.position).normalized;
             _shotTime = now;
         }
 
-        internal void Sample(double now)
+        internal AnimationClip Sample(double now)
         {
             Playback.Tick(now);
             var phase = Playback.Phase;
             var item = Playback.Item;
             AnimationClip clip = _idle;
-            if (item == PreviewItem.Bow)
+            if (phase == MotionPhase.Acting)
+                clip = ActionClip;
+            else if (item == PreviewItem.Bow)
             {
                 clip = phase switch {
                     MotionPhase.Drawing => _draw, MotionPhase.Holding => _hold,
@@ -112,24 +124,22 @@ namespace DdaIT.EditorTools
                 };
             }
             else if (item == PreviewItem.Sword)
-                clip = phase == MotionPhase.Acting ? _slash : _guard;
+                clip = _guard;
 
             float age = (float)(now - Playback.Started);
             bool once = phase == MotionPhase.Drawing || phase == MotionPhase.Releasing || phase == MotionPhase.Acting;
             clip.SampleAnimation(_actor, once ? Mathf.Clamp(age,0,clip.length) : Mathf.Repeat(age,clip.length));
-            if (item == PreviewItem.Empty || item == PreviewItem.Sword || item == PreviewItem.Bow) return;
+            if (phase == MotionPhase.Acting || item == PreviewItem.Empty || item == PreviewItem.Sword || item == PreviewItem.Bow)
+                return clip;
 
-            // 기본 이동 자세에서 오른팔만 조정해 쥔 손을 가슴 또는 입으로 가져온다.
+            // 소품을 들고 대기할 때만 오른팔 위치를 보정한다.
             float reach = Vector3.Distance(_arm.position,_elbow.position) + Vector3.Distance(_elbow.position,_right.position);
             var frame = _actor.transform;
             var rest = _chest.position + (frame.right*.34f + frame.forward*.48f - frame.up*.22f)*reach;
             if (item == PreviewItem.Scrap) rest -= frame.up * (.14f*reach);
             if (item == PreviewItem.Ring) rest += frame.up * (.12f*reach);
-            float progress = phase == MotionPhase.Acting ? Mathf.Clamp01(age/ItemMotionPlayback.UseSeconds) : 0f;
-            float lift = Mathf.SmoothStep(0,1,Mathf.Sin(progress*Mathf.PI));
-            var mouth = _head.position + (frame.forward*.16f + frame.up*.12f)*reach;
-            Reach(Vector3.Lerp(rest,mouth,lift));
-            if (item == PreviewItem.Potion) _right.Rotate(Vector3.forward,-65f*lift,Space.Self);
+            Reach(rest);
+            return clip;
         }
 
         private void Reach(Vector3 target)

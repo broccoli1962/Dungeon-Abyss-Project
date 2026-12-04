@@ -16,14 +16,12 @@ namespace DdaIT.EditorTools
         public double Started { get; private set; }
         private readonly float _drawSeconds;
         private readonly float _releaseSeconds;
-        private readonly float _swingSeconds;
-        public const float UseSeconds = 1.1f;
+        private float _actionSeconds;
 
-        public ItemMotionPlayback(float drawSeconds, float releaseSeconds, float swingSeconds)
+        public ItemMotionPlayback(float drawSeconds, float releaseSeconds)
         {
             _drawSeconds = drawSeconds;
             _releaseSeconds = releaseSeconds;
-            _swingSeconds = swingSeconds;
         }
 
         public void Equip(PreviewItem item, double now)
@@ -43,7 +41,7 @@ namespace DdaIT.EditorTools
             Enter(ReadyPhase(), now);
         }
 
-        public bool Attack(double now)
+        public bool Attack(double now, float actionSeconds)
         {
             Tick(now);
             if (!Aiming || Phase == MotionPhase.Acting || Phase == MotionPhase.Releasing) return false;
@@ -54,7 +52,8 @@ namespace DdaIT.EditorTools
                 Enter(MotionPhase.Releasing, now);
                 return true;
             }
-            if (Item != PreviewItem.Sword && Item != PreviewItem.Apple && Item != PreviewItem.Potion) return false;
+            if (actionSeconds <= 0f) return false;
+            _actionSeconds = actionSeconds;
             Enter(MotionPhase.Acting, now);
             return true;
         }
@@ -72,7 +71,7 @@ namespace DdaIT.EditorTools
                 Enter(MotionPhase.Holding, Started + _drawSeconds);
             else if (Phase == MotionPhase.Releasing && age >= _releaseSeconds)
                 Enter(ReadyPhase(), Started + _releaseSeconds);
-            else if (Phase == MotionPhase.Acting && age >= (Item == PreviewItem.Sword ? _swingSeconds : UseSeconds))
+            else if (Phase == MotionPhase.Acting && age >= _actionSeconds)
                 Enter(ReadyPhase(), now);
         }
 

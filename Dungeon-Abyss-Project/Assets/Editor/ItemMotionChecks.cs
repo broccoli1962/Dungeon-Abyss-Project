@@ -26,13 +26,24 @@ namespace DdaIT.EditorTools
             preview.Sample(.2);
             var initialHand = preview.RightHand;
             preview.Attack(.25);
-            preview.Sample(.65);
+            var sampled = preview.Sample(.65);
 
             switch (item)
             {
-                case PreviewItem.Sword:
                 case PreviewItem.Apple:
                 case PreviewItem.Potion:
+                    string expected = item == PreviewItem.Apple ? "AN_Explorer_EatApple" : "AN_Explorer_DrinkPotion";
+                    Check(sampled.name == expected, item + " 전용 클립");
+                    var earlyHand = preview.RightHand;
+                    preview.Sample(.25 + sampled.length * .55);
+                    Check(Vector3.Distance(earlyHand, preview.RightHand) > .01f, item + " 클립 내 손 이동");
+                    preview.Attack(.25 + sampled.length * .75);
+                    Check(state.Started == .25, item + " 재생 중 중복 입력");
+                    Check(preview.Sample(.25 + sampled.length - .001) == sampled, item + " 끝까지 재생");
+                    preview.Sample(.25 + sampled.length);
+                    Check(state.Phase == MotionPhase.Aiming, item + " 클립 종료 후 자세 복귀");
+                    break;
+                case PreviewItem.Sword:
                     Check(state.Phase == MotionPhase.Acting, item + " 사용 동작");
                     Check(Vector3.Distance(initialHand, preview.RightHand) > .01f, item + " 손 이동");
                     break;
