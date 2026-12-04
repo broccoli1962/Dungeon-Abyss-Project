@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e881e6005b55319489f9351450ffac45, type: 3}
+  m_Name: Bow
+  m_EditorClassIdentifier: Assembly-CSharp::DdaIT.Object.Character.Player.ItemMotionProfile
+  _kind: 6
+  _idle: {fileID: 7400000, guid: 5a5070b6f7d228e4883ae7de1588d3e3, type: 2}
+  _action: {fileID: 0}
+  _draw: {fileID: 7400000, guid: 20ed722e94e8bfe4aa7a8a472a8669a1, type: 2}
+  _aimHold: {fileID: 7400000, guid: 4b51ca819a579dc468688c4ecd967647, type: 2}
+  _lower: {fileID: 7400000, guid: 2794a7c46574d864da1a1ac5b13838db, type: 2}
+  _release: {fileID: 7400000, guid: 87b534322477d77459e5806aab0a87b2, type: 2}

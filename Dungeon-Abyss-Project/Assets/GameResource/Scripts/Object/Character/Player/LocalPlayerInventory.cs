@@ -79,6 +79,15 @@ namespace DdaIT.Object.Character.Player
             return added;
         }
 
+        /// <summary>사용을 시작한 슬롯에 같은 소모품이 남아 있으면 한 개 차감한다.</summary>
+        public bool TryConsumeOne(int index, int expectedId)
+        {
+            if (!TryGetSlot(index, out int id, out int count) || id != expectedId) return false;
+            _slots[index] = count == 1 ? default : (id, count - 1);
+            _changed.OnNext(Unit.Default);
+            return true;
+        }
+
         public (int ItemId, int Count) HeldStack { get; private set; }
 
         /// <summary>커서 스택 전체를 비우고 변경을 알린다.</summary>

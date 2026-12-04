@@ -1,14 +1,14 @@
 using UnityEngine;
 
-namespace DdaIT.EditorTools
+namespace DdaIT.Object.Character.Player
 {
-    internal enum PreviewItem { Empty, Potion, Scrap, Sword, Apple, Ring, Bow }
-    internal enum MotionPhase { Idle, Aiming, Drawing, Holding, Acting, Releasing, Lowering }
+    public enum HandItemKind { Empty, Potion, Scrap, Sword, Apple, Ring, Bow }
+    public enum MotionPhase { Idle, Aiming, Drawing, Holding, Acting, Releasing, Lowering }
 
-    // 에디터 시간을 전달받아 같은 입력 시퀀스를 배치 테스트에서도 재생한다.
-    internal sealed class ItemMotionPlayback
+    // 서버와 미리보기가 같은 시간 기준의 입력 전이를 사용한다.
+    public sealed class ItemMotionPlayback
     {
-        public PreviewItem Item { get; private set; }
+        public HandItemKind Item { get; private set; }
         public MotionPhase Phase { get; private set; }
         public bool Aiming { get; private set; }
         public int Shots { get; private set; }
@@ -24,7 +24,7 @@ namespace DdaIT.EditorTools
             _releaseSeconds = releaseSeconds;
         }
 
-        public void Equip(PreviewItem item, double now)
+        public void Equip(HandItemKind item, double now)
         {
             Item = item;
             Aiming = false;
@@ -40,9 +40,9 @@ namespace DdaIT.EditorTools
             float drawn = DrawAmount(now);
             Aiming = held;
             if (Phase == MotionPhase.Acting || Phase == MotionPhase.Releasing) return;
-            if (Item == PreviewItem.Bow && !held && drawn > 0f)
+            if (Item == HandItemKind.Bow && !held && drawn > 0f)
                 Enter(MotionPhase.Lowering, now - (1.0 - drawn) * _drawSeconds);
-            else if (Item == PreviewItem.Bow && held)
+            else if (Item == HandItemKind.Bow && held)
                 Enter(MotionPhase.Drawing, now - drawn * _drawSeconds);
             else
                 Enter(ReadyPhase(), now);
@@ -52,8 +52,8 @@ namespace DdaIT.EditorTools
         {
             Tick(now);
             if (Phase == MotionPhase.Acting || Phase == MotionPhase.Releasing) return false;
-            if (!Aiming && Item != PreviewItem.Apple && Item != PreviewItem.Potion) return false;
-            if (Item == PreviewItem.Bow)
+            if (!Aiming && Item != HandItemKind.Apple && Item != HandItemKind.Potion) return false;
+            if (Item == HandItemKind.Bow)
             {
                 if (Phase != MotionPhase.Holding) return false;
                 ReleasedDraw = DrawAmount(now);
@@ -91,7 +91,7 @@ namespace DdaIT.EditorTools
         private MotionPhase ReadyPhase()
         {
             if (!Aiming) return MotionPhase.Idle;
-            return Item == PreviewItem.Bow ? MotionPhase.Drawing : MotionPhase.Aiming;
+            return Item == HandItemKind.Bow ? MotionPhase.Drawing : MotionPhase.Aiming;
         }
 
         private void Enter(MotionPhase phase, double now)

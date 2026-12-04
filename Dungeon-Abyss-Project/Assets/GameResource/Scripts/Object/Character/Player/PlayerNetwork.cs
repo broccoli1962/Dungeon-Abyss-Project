@@ -16,7 +16,27 @@ namespace DdaIT.Object.Character
         [SerializeField] private LocalPlayerDriver _driver;
         [SerializeField] private PlayerHandItems _handItems;
 
-        private readonly NetworkVariable<int> _handItemId = new();
+        private struct HandState : INetworkSerializable, IEquatable<HandState>
+        {
+            public int Item;
+            public MotionPhase Phase;
+            public double Started;
+
+            public bool Equals(HandState other) => Item == other.Item && Phase == other.Phase && Started == other.Started;
+
+            public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+            {
+                serializer.SerializeValue(ref Item);
+                serializer.SerializeValue(ref Phase);
+                serializer.SerializeValue(ref Started);
+            }
+        }
+
+        private readonly NetworkVariable<HandState> _hand = new();
+        private ItemMotionPlayback _motion;
+        private int _useSlot = -1;
+        private int _requestedItem;
+        private double Now => NetworkManager.ServerTime.Time;
         private IDisposable _handSelection;
         private readonly NetworkVariable<byte> _slot = new();
         private readonly NetworkVariable<PlayerPose> _pose = new();
@@ -55,8 +75,17 @@ namespace DdaIT.Object.Character
             _slot.OnValueChanged += OnSlotChanged;
             _vitals.OnValueChanged += OnVitalsChanged;
             _lifeState.OnValueChanged += OnLifeStateChanged;
-            _handItemId.OnValueChanged += OnHandItemChanged;
-            _handItems.Show(_handItemId.Value);
+            if (IsServer)
+            {
+                _motion = new ItemMotionPlayback(_handItems.DrawSeconds, _handItems.ReleaseSeconds);
+                _motion.Equip(HandItemKind.Empty, Now);
+                _useSlot = -1;
+                _requestedItem = 0;
+                PublishHand(0);
+            }
+            _hand.OnValueChanged += OnHandChanged;
+            _handItems.Show(_hand.Value.Item);
+            ApplyHand();
             _pawn.SetSlot(Slot);
             _pawn.ApplyLifeState(_lifeState.Value);
             _attackSub = _driver.AttackRequested.Subscribe(_ => RequestAttack());
@@ -69,7 +98,7 @@ namespace DdaIT.Object.Character
             _slot.OnValueChanged -= OnSlotChanged;
             _vitals.OnValueChanged -= OnVitalsChanged;
             _lifeState.OnValueChanged -= OnLifeStateChanged;
-            _handItemId.OnValueChanged -= OnHandItemChanged;
+            _hand.OnValueChanged -= OnHandChanged;
             _handSelection?.Dispose();
             _handSelection = null;
             _handItems.Show(0);
@@ -107,14 +136,58 @@ namespace DdaIT.Object.Character
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void RequestHandItemRpc(int itemId) => _handItemId.Value = _handItems.ResolveItemId(itemId);
+        private void RequestHandItemRpc(int itemId)
+        {
+            _requestedItem = _handItems.ResolveItemId(itemId);
+            ApplyRequestedItem();
+        }
 
-        private void OnHandItemChanged(int previous, int current) => _handItems.Show(current);
+        private void ApplyRequestedItem()
+        {
+            if (_motion.Phase == MotionPhase.Acting || _pawn.IsAttacking) return;
+            int next = _requestedItem;
+            if (next == _hand.Value.Item) return;
+            _useSlot = -1;
+            _motion.Equip(_handItems.Kind(next), Now);
+            PublishHand(next);
+        }
+
+        private void PublishHand(int id)
+        {
+            _hand.Value = new HandState { Item = id, Phase = _motion.Phase, Started = _motion.Started };
+        }
+
+        private void OnHandChanged(HandState previous, HandState next) => ApplyHand();
+
+        private void ApplyHand()
+        {
+            var hand = _hand.Value;
+            _handItems.SetMotion(hand.Item, hand.Phase, hand.Started, Now, _lifeState.Value == LifeState.Alive);
+        }
+
+        private void AdvanceHand()
+        {
+            _motion.Tick(Now);
+            if (_useSlot >= 0 && _motion.Phase != MotionPhase.Acting)
+            {
+                int slot = _useSlot;
+                _useSlot = -1;
+                ConsumeItemRpc(slot, _hand.Value.Item);
+            }
+            PublishHand(_hand.Value.Item);
+            ApplyRequestedItem();
+        }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        private void ConsumeItemRpc(int index, int id) => _driver.Inventory.TryConsumeOne(index, id);
 
         private void FixedUpdate()
         {
             if (!IsSpawned)
                 return;
+
+            _handItems.ServerTime = Now;
+            if (IsServer && _pawn.CanAct) AdvanceHand();
 
             if (IsOwner && _pawn.CanAct)
                 SubmitCommandRpc(_driver.Tick(Time.fixedDeltaTime));
@@ -143,6 +216,13 @@ namespace DdaIT.Object.Character
             if (newValue != LifeState.Alive)
                 _hasCommand = false;
 
+            if (IsServer && newValue != LifeState.Alive && _motion != null)
+            {
+                _useSlot = -1;
+                _motion.Equip(_handItems.Kind(_hand.Value.Item), Now);
+                PublishHand(_hand.Value.Item);
+            }
+            ApplyHand();
             _pawn.ApplyLifeState(newValue);
             _driver.RefreshInputState();
         }
@@ -203,15 +283,44 @@ namespace DdaIT.Object.Character
 
         private void RequestAttack()
         {
-            if (IsSpawned && IsOwner && _pawn.CanAct && _driver.InputEnabled)
-                RequestAttackRpc();
+            if (!IsSpawned || !IsOwner || !_pawn.CanAct || !_driver.InputEnabled) return;
+            int id = _driver.SelectedItemId;
+            if (_handItems.UseSeconds(id) > 0 || _driver.WorldAimHeld)
+                RequestAttackRpc(id, _driver.SelectedQuickSlot.CurrentValue);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void RequestAttackRpc()
+        private void RequestAttackRpc(int id, int index)
         {
-            if (_simulation != null && _simulation.CanPlayerAct(Slot) && _pawn.TryPlayAttack())
-                AttackApproveRpc();
+            if (_simulation == null || !_simulation.CanPlayerAct(Slot) || id != _hand.Value.Item ||
+                index < 0 || index >= LocalPlayerDriver.QuickSlotCount) return;
+            if (id == 1003)
+            {
+                if (_pawn.TryPlayAttack()) AttackApproveRpc();
+                return;
+            }
+
+            AdvanceHand();
+            if (id != _hand.Value.Item || !_motion.Attack(Now, _handItems.UseSeconds(id))) return;
+            if (id == PlayerHandItems.BowId)
+            {
+                Vector3 direction = Quaternion.Euler(0, _pose.Value.Yaw, 0) * Vector3.forward;
+                LaunchArrowRpc(_handItems.ArrowOrigin, direction);
+            }
+            else _useSlot = index;
+            PublishHand(id);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void LaunchArrowRpc(Vector3 origin, Vector3 direction) =>
+            _handItems.LaunchArrow(origin, direction, IsServer ? OnArrowImpact : null);
+
+        private void OnArrowImpact(Collider other)
+        {
+            if (!IsSpawned || _simulation == null) return;
+            var receiver = other.GetComponentInParent<IHitReceiver>();
+            if (receiver != null && receiver.TryHit(this, out var target))
+                _simulation.ResolveHit(new HitTarget(HitTargetKind.Player, Slot.Value), target);
         }
 
         private void OnDamage(DamageApplied damage)
@@ -230,6 +339,9 @@ namespace DdaIT.Object.Character
             if (_lifeState.Value != LifeState.Alive)
                 return;
 
+            AdvanceHand();
+            _motion.Aim(command.Aim, Now);
+            PublishHand(_hand.Value.Item);
             command.SlotId = Slot;
             _pending = command;
             _hasCommand = true;

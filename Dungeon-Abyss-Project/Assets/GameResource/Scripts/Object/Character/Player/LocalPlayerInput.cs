@@ -41,6 +41,7 @@ namespace DdaIT.Object.Character.Player
 
         private int _pointerSuppressedFrame = -1;
 
+        public bool WorldAimHeld => _aimStartedInWorld && _actions.Player.Aim.IsPressed();
         public bool IsListening { get; private set; }
         public Observable<bool> ListeningChanged => _listeningChanged;
         public event Action TestItemRequested;
@@ -164,8 +165,7 @@ namespace DdaIT.Object.Character.Player
 
             _leftOwnedByUi = blocked;
 
-            if (!blocked && !_inventoryQueued && !_actions.UI.Inventory.IsPressed() &&
-                _aimStartedInWorld && _actions.Player.Aim.IsPressed())
+            if (!blocked && !_inventoryQueued && !_actions.UI.Inventory.IsPressed())
                 _attackRequested.OnNext(Unit.Default);
         }
 

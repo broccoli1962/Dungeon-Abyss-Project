@@ -1,3 +1,4 @@
+using DdaIT.Object.Character.Player;
 using System;
 using UnityEditor;
 using UnityEngine;
@@ -11,18 +12,18 @@ namespace DdaIT.EditorTools
         public static void Run()
         {
             using var preview = new ItemMotionPreview();
-            foreach (PreviewItem item in Enum.GetValues(typeof(PreviewItem)))
+            foreach (HandItemKind item in Enum.GetValues(typeof(HandItemKind)))
                 VerifyItem(preview, item);
 
             VerifyBow(preview);
             Debug.Log("[ItemMotionChecks] 아이템 7종과 활 당김·발사·취소·재조준 검증 통과");
         }
 
-        private static void VerifyItem(ItemMotionPreview preview, PreviewItem item)
+        private static void VerifyItem(ItemMotionPreview preview, HandItemKind item)
         {
             preview.Equip(item, 0);
             var state = preview.Playback;
-            if (item != PreviewItem.Apple && item != PreviewItem.Potion) preview.Aim(true, 0);
+            if (item != HandItemKind.Apple && item != HandItemKind.Potion) preview.Aim(true, 0);
             preview.Sample(.2);
             var initialHand = preview.RightHand;
             preview.Attack(.25);
@@ -30,9 +31,9 @@ namespace DdaIT.EditorTools
 
             switch (item)
             {
-                case PreviewItem.Apple:
-                case PreviewItem.Potion:
-                    string expected = item == PreviewItem.Apple ? "AN_Explorer_EatApple" : "AN_Explorer_DrinkPotion";
+                case HandItemKind.Apple:
+                case HandItemKind.Potion:
+                    string expected = item == HandItemKind.Apple ? "AN_Explorer_EatApple" : "AN_Explorer_DrinkPotion";
                     Check(sampled.name == expected, item + " 전용 클립");
                     var earlyHand = preview.RightHand;
                     preview.Sample(.25 + sampled.length * .55);
@@ -43,11 +44,11 @@ namespace DdaIT.EditorTools
                     preview.Sample(.25 + sampled.length);
                     Check(state.Phase == MotionPhase.Idle, item + " 비조준 사용 후 대기 자세 복귀");
                     break;
-                case PreviewItem.Sword:
+                case HandItemKind.Sword:
                     Check(state.Phase == MotionPhase.Acting, item + " 사용 동작");
                     Check(Vector3.Distance(initialHand, preview.RightHand) > .01f, item + " 손 이동");
                     break;
-                case PreviewItem.Bow:
+                case HandItemKind.Bow:
                     Check(state.Phase == MotionPhase.Drawing && state.Shots == 0, "부분 당김 중 발사 방지");
                     break;
                 default:
@@ -58,7 +59,7 @@ namespace DdaIT.EditorTools
 
         private static void VerifyBow(ItemMotionPreview preview)
         {
-            preview.Equip(PreviewItem.Bow, 0);
+            preview.Equip(HandItemKind.Bow, 0);
             var state = preview.Playback;
             preview.Attack(0);
             Check(state.Shots == 0, "조준 전 공격 입력");
@@ -98,7 +99,7 @@ namespace DdaIT.EditorTools
             preview.Sample(15);
             Check(state.Phase == MotionPhase.Idle, "발사 후 조준 해제");
             preview.Aim(true, 16);
-            preview.Equip(PreviewItem.Sword, 16.2);
+            preview.Equip(HandItemKind.Sword, 16.2);
             Check(!state.Aiming && state.Phase == MotionPhase.Idle, "아이템 교체 시 취소");
         }
 

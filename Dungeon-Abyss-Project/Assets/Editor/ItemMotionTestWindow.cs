@@ -1,3 +1,4 @@
+using DdaIT.Object.Character.Player;
 using System;
 using UnityEditor;
 using UnityEngine;
@@ -45,13 +46,13 @@ namespace DdaIT.EditorTools
             }
             double now = EditorApplication.timeSinceStartup;
             var state = _preview.Playback;
-            var item = (PreviewItem)EditorGUILayout.Popup("손 아이템",(int)state.Item,ItemNames);
+            var item = (HandItemKind)EditorGUILayout.Popup("손 아이템",(int)state.Item,ItemNames);
             if (item != state.Item) { _aimButtonDown = false; _preview.Equip(item,now); }
             _yaw = EditorGUILayout.Slider("카메라 각도",_yaw,-180,180);
             GUILayout.Label(item switch
             {
-                PreviewItem.Apple or PreviewItem.Potion => "좌클릭으로 바로 사용합니다.",
-                PreviewItem.Bow => "우클릭으로 끝까지 당긴 후 좌클릭으로 발사합니다. 우클릭을 떼면 활을 내립니다.",
+                HandItemKind.Apple or HandItemKind.Potion => "좌클릭으로 바로 사용합니다.",
+                HandItemKind.Bow => "우클릭으로 끝까지 당긴 후 좌클릭으로 발사합니다. 우클릭을 떼면 활을 내립니다.",
                 _ => "미리보기 안에서 우클릭으로 조준하고 좌클릭으로 사용합니다."
             });
             var rect = GUILayoutUtility.GetRect(100,160,GUILayout.ExpandWidth(true),GUILayout.ExpandHeight(true));
@@ -74,7 +75,7 @@ namespace DdaIT.EditorTools
                 Repaint();
             }
             string status = PhaseNames[(int)state.Phase];
-            if (item == PreviewItem.Bow) status += $"    당김 {state.DrawAmount(now):P0}    발사 {state.Shots}회";
+            if (item == HandItemKind.Bow) status += $"    당김 {state.DrawAmount(now):P0}    발사 {state.Shots}회";
             EditorGUILayout.LabelField(status);
         }
     }
