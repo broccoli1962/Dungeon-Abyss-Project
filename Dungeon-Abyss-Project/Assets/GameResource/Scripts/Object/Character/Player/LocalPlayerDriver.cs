@@ -29,6 +29,7 @@ namespace DdaIT.Object.Character.Player
         public Observable<Unit> AttackRequested => _input.AttackRequested;
         public Observable<Unit> InventoryRequested => _inventoryRequested;
         public LocalPlayerInventory Inventory { get; } = new();
+        public int SelectedItemId => Inventory.TryGetSlot(_selectedQuickSlot.Value, out int itemId, out _) ? itemId : 0;
 
         public void SelectQuickSlot(int index)
         {
@@ -143,15 +144,15 @@ namespace DdaIT.Object.Character.Player
         private void OnEnable()
         {
             _quickSlotSubscription = _input.QuickSlotRequested.Subscribe(SelectQuickSlot);
-            _input.TestItemRequested += AddTestPotion;
+            _input.TestItemRequested += AddTestApple;
             RefreshInputState();
         }
 
-        private void AddTestPotion()
+        private void AddTestApple()
         {
-            const int potionId = 1004;
-            if (_pawn.CanAct && TableManager.TryGetItem(potionId, out var potion))
-                Inventory.TryAdd(potion);
+            const int appleId = 1004;
+            if (_pawn.CanAct && TableManager.TryGetItem(appleId, out var apple))
+                Inventory.TryAdd(apple);
         }
 
         private void OnDisable()
@@ -160,7 +161,7 @@ namespace DdaIT.Object.Character.Player
             _quickSlotSubscription = null;
             if (_input != null)
             {
-                _input.TestItemRequested -= AddTestPotion;
+                _input.TestItemRequested -= AddTestApple;
                 _input.SetListening(false);
             }
         }

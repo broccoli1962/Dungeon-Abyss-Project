@@ -94,5 +94,15 @@ namespace DdaIT.Object.Character
         }
 
         public void SetHitQuery(bool enabled) => _hitEnabled = enabled;
+
+        /// <summary>현재 손에 든 무기의 타격 범위로 교체한다.</summary>
+        public void SetWeapon(WeaponHitVolume weapon)
+        {
+            if (_weapon == weapon)
+                return;
+
+            _isHitting = false;
+            _weapon = weapon;
+        }
     }
 }

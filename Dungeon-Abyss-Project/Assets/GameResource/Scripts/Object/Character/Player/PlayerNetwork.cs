@@ -14,7 +14,10 @@ namespace DdaIT.Object.Character
         [FormerlySerializedAs("_actor")]
         [SerializeField] private PlayerPawn _pawn;
         [SerializeField] private LocalPlayerDriver _driver;
+        [SerializeField] private PlayerHandItems _handItems;
 
+        private readonly NetworkVariable<int> _handItemId = new();
+        private IDisposable _handSelection;
         private readonly NetworkVariable<byte> _slot = new();
         private readonly NetworkVariable<PlayerPose> _pose = new();
         private readonly NetworkVariable<PlayerVital> _vitals = new(
@@ -52,6 +55,8 @@ namespace DdaIT.Object.Character
             _slot.OnValueChanged += OnSlotChanged;
             _vitals.OnValueChanged += OnVitalsChanged;
             _lifeState.OnValueChanged += OnLifeStateChanged;
+            _handItemId.OnValueChanged += OnHandItemChanged;
+            _handItems.Show(_handItemId.Value);
             _pawn.SetSlot(Slot);
             _pawn.ApplyLifeState(_lifeState.Value);
             _attackSub = _driver.AttackRequested.Subscribe(_ => RequestAttack());
@@ -64,6 +69,10 @@ namespace DdaIT.Object.Character
             _slot.OnValueChanged -= OnSlotChanged;
             _vitals.OnValueChanged -= OnVitalsChanged;
             _lifeState.OnValueChanged -= OnLifeStateChanged;
+            _handItemId.OnValueChanged -= OnHandItemChanged;
+            _handSelection?.Dispose();
+            _handSelection = null;
+            _handItems.Show(0);
             _hasCommand = false;
             _attackSub?.Dispose();
             _attackSub = null;
@@ -78,7 +87,29 @@ namespace DdaIT.Object.Character
         /// <summary>소유권 상실을 입력 권한에 반영한다.</summary>
         public override void OnLostOwnership() => RefreshInputAuthority();
 
-        private void RefreshInputAuthority() => _driver.SetInputAuthority(IsSpawned && IsOwner);
+        private void RefreshInputAuthority()
+        {
+            bool ownsInput = IsSpawned && IsOwner;
+            _driver.SetInputAuthority(ownsInput);
+            if (!ownsInput)
+            {
+                _handSelection?.Dispose();
+                _handSelection = null;
+                return;
+            }
+
+            _handSelection ??= _driver.SelectedQuickSlot
+                .Select(_ => Unit.Default)
+                .Merge(_driver.Inventory.Changed)
+                .Select(_ => _driver.SelectedItemId)
+                .DistinctUntilChanged()
+                .Subscribe(id => RequestHandItemRpc(id));
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RequestHandItemRpc(int itemId) => _handItemId.Value = _handItems.ResolveItemId(itemId);
+
+        private void OnHandItemChanged(int previous, int current) => _handItems.Show(current);
 
         private void FixedUpdate()
         {
