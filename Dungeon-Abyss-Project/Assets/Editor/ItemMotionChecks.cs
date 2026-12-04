@@ -22,7 +22,7 @@ namespace DdaIT.EditorTools
         {
             preview.Equip(item, 0);
             var state = preview.Playback;
-            state.Aim(true, 0);
+            if (item != PreviewItem.Apple && item != PreviewItem.Potion) preview.Aim(true, 0);
             preview.Sample(.2);
             var initialHand = preview.RightHand;
             preview.Attack(.25);
@@ -41,14 +41,14 @@ namespace DdaIT.EditorTools
                     Check(state.Started == .25, item + " 재생 중 중복 입력");
                     Check(preview.Sample(.25 + sampled.length - .001) == sampled, item + " 끝까지 재생");
                     preview.Sample(.25 + sampled.length);
-                    Check(state.Phase == MotionPhase.Aiming, item + " 클립 종료 후 자세 복귀");
+                    Check(state.Phase == MotionPhase.Idle, item + " 비조준 사용 후 대기 자세 복귀");
                     break;
                 case PreviewItem.Sword:
                     Check(state.Phase == MotionPhase.Acting, item + " 사용 동작");
                     Check(Vector3.Distance(initialHand, preview.RightHand) > .01f, item + " 손 이동");
                     break;
                 case PreviewItem.Bow:
-                    Check(state.Phase == MotionPhase.Releasing && state.Shots == 1, "활 반동");
+                    Check(state.Phase == MotionPhase.Drawing && state.Shots == 0, "부분 당김 중 발사 방지");
                     break;
                 default:
                     Check(state.Phase == MotionPhase.Aiming, item + " 조준 자세 유지");
@@ -63,30 +63,42 @@ namespace DdaIT.EditorTools
             preview.Attack(0);
             Check(state.Shots == 0, "조준 전 공격 입력");
 
-            state.Aim(true, 0);
-            preview.Sample(.1);
-            var drawPose = preview.RightHand;
-            Check(state.DrawAmount(.1) > 0, "부분 당김");
-            preview.Sample(20);
+            preview.Aim(true, 0);
+            preview.Sample(.25);
+            float partial = state.DrawAmount(.25);
+            preview.Attack(.25);
+            Check(partial > 0 && partial < 1 && state.Shots == 0, "부분 당김 발사 차단");
+            var forwardHand = preview.RightHand;
+            preview.Sample(.5);
+            preview.Aim(false, .5);
+            Check(state.Phase == MotionPhase.Lowering, "조준 해제 시 역재생 시작");
+            var reverse = preview.Sample(.75);
+            Check(reverse.name == "Explorer_BowLower" && Mathf.Abs(state.DrawAmount(.75) - partial) < .001f,
+                "부분 당김 지점부터 같은 속도로 역재생");
+            Check(Vector3.Distance(forwardHand, preview.RightHand) < .003f, "정방향과 역방향 손 궤적 일치");
+            preview.Aim(true, .75);
+            Check(Mathf.Abs(state.DrawAmount(.75) - partial) < .001f, "취소 중 재조준 연속성");
+            preview.Sample(3);
             Check(state.Phase == MotionPhase.Holding && state.Shots == 0, "최대 당김에서 대기");
-            Check(Vector3.Distance(drawPose, preview.RightHand) > .01f, "당기기와 유지의 손 위치");
-            state.Aim(false, 20);
-            Check(state.Phase == MotionPhase.Idle && state.Shots == 0, "조준 해제 시 취소");
+            preview.Aim(false, 3);
+            preview.Attack(3.1);
+            preview.Sample(5);
+            Check(state.Phase == MotionPhase.Idle && state.Shots == 0, "완전히 내린 후 대기");
 
-            state.Aim(true, 21);
-            preview.Attack(21.1);
-            preview.Attack(21.11);
-            Check(state.Shots == 1 && state.ReleasedDraw > 0 && state.ReleasedDraw < 1, "부분 당김 단발");
-            preview.Sample(40);
-            preview.Sample(60);
-            Check(state.Phase == MotionPhase.Holding && state.Shots == 1, "자동 재조준");
-            preview.Attack(60);
-            Check(state.Shots == 2 && state.ReleasedDraw == 1, "최대 당김 단발");
-            state.Aim(false, 60.1);
-            preview.Sample(80);
+            preview.Aim(true, 6);
+            preview.Attack(8);
+            preview.Attack(8.01);
+            Check(state.Shots == 1 && state.ReleasedDraw == 1, "최대 당김 단발");
+            preview.Sample(9);
+            preview.Attack(9);
+            Check(state.Phase == MotionPhase.Drawing && state.Shots == 1, "재당김 중 발사 차단");
+            preview.Attack(12);
+            Check(state.Shots == 2, "다시 완전히 당긴 뒤 발사");
+            preview.Aim(false, 12.1);
+            preview.Sample(15);
             Check(state.Phase == MotionPhase.Idle, "발사 후 조준 해제");
-            state.Aim(true, 81);
-            preview.Equip(PreviewItem.Sword, 81.2);
+            preview.Aim(true, 16);
+            preview.Equip(PreviewItem.Sword, 16.2);
             Check(!state.Aiming && state.Phase == MotionPhase.Idle, "아이템 교체 시 취소");
         }
 

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace DdaIT.EditorTools
 {
     internal enum PreviewItem { Empty, Potion, Scrap, Sword, Apple, Ring, Bow }
-    internal enum MotionPhase { Idle, Aiming, Drawing, Holding, Acting, Releasing }
+    internal enum MotionPhase { Idle, Aiming, Drawing, Holding, Acting, Releasing, Lowering }
 
     // 에디터 시간을 전달받아 같은 입력 시퀀스를 배치 테스트에서도 재생한다.
     internal sealed class ItemMotionPlayback
@@ -36,17 +36,26 @@ namespace DdaIT.EditorTools
         public void Aim(bool held, double now)
         {
             if (Aiming == held) return;
+            Tick(now);
+            float drawn = DrawAmount(now);
             Aiming = held;
             if (Phase == MotionPhase.Acting || Phase == MotionPhase.Releasing) return;
-            Enter(ReadyPhase(), now);
+            if (Item == PreviewItem.Bow && !held && drawn > 0f)
+                Enter(MotionPhase.Lowering, now - (1.0 - drawn) * _drawSeconds);
+            else if (Item == PreviewItem.Bow && held)
+                Enter(MotionPhase.Drawing, now - drawn * _drawSeconds);
+            else
+                Enter(ReadyPhase(), now);
         }
 
         public bool Attack(double now, float actionSeconds)
         {
             Tick(now);
-            if (!Aiming || Phase == MotionPhase.Acting || Phase == MotionPhase.Releasing) return false;
+            if (Phase == MotionPhase.Acting || Phase == MotionPhase.Releasing) return false;
+            if (!Aiming && Item != PreviewItem.Apple && Item != PreviewItem.Potion) return false;
             if (Item == PreviewItem.Bow)
             {
+                if (Phase != MotionPhase.Holding) return false;
                 ReleasedDraw = DrawAmount(now);
                 Shots++;
                 Enter(MotionPhase.Releasing, now);
@@ -61,13 +70,17 @@ namespace DdaIT.EditorTools
         public float DrawAmount(double now)
         {
             if (Phase == MotionPhase.Holding) return 1f;
+            if (Phase == MotionPhase.Lowering)
+                return Mathf.Clamp01(1f - (float)(now - Started) / _drawSeconds);
             return Phase == MotionPhase.Drawing ? Mathf.Clamp01((float)(now - Started) / _drawSeconds) : 0f;
         }
 
         public void Tick(double now)
         {
             double age = now - Started;
-            if (Phase == MotionPhase.Drawing && age >= _drawSeconds)
+            if (Phase == MotionPhase.Lowering && age >= _drawSeconds)
+                Enter(MotionPhase.Idle, Started + _drawSeconds);
+            else if (Phase == MotionPhase.Drawing && age >= _drawSeconds)
                 Enter(MotionPhase.Holding, Started + _drawSeconds);
             else if (Phase == MotionPhase.Releasing && age >= _releaseSeconds)
                 Enter(ReadyPhase(), Started + _releaseSeconds);

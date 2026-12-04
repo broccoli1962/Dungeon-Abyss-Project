@@ -19,12 +19,18 @@ namespace DdaIT.EditorTools
         private readonly AnimationClip _drink = Load<AnimationClip>(Consumables + "DrinkPotion.anim");
         private readonly AnimationClip _bowIdle = Load<AnimationClip>(Longbow + "Idle01.anim");
         private readonly AnimationClip _draw = Load<AnimationClip>(Longbow + "DrawArrow.anim");
+        private readonly AnimationClip _lower = Load<AnimationClip>("Assets/GameResource/Animation/Explorer_BowLower.anim");
         private readonly AnimationClip _hold = Load<AnimationClip>(Longbow + "AimIdle01.anim");
         private readonly AnimationClip _release = Load<AnimationClip>(Longbow + "AimRecoil.anim");
         private readonly PreviewRenderUtility _preview;
         private readonly GameObject _actor;
-        private readonly Transform _arm, _elbow, _right, _left, _head, _chest;
+        private readonly Transform _arm, _elbow, _right, _head, _chest;
         private readonly Dictionary<PreviewItem, GameObject> _props = new();
+        private readonly HandGrip _rightGrip, _leftGrip;
+        private readonly Transform[] _bowSegments = new Transform[7];
+        private readonly Transform[] _bones;
+        private readonly Pose[] _transitionPose;
+        private double _blendStart = double.NegativeInfinity;
         private Vector3 _arrowOrigin, _arrowDirection;
         private double _shotTime = double.NegativeInfinity;
         internal ItemMotionPlayback Playback { get; }
@@ -37,6 +43,29 @@ namespace DdaIT.EditorTools
             _ => null
         };
 
+        // 손목 피벗과 실제 파지점은 다르므로 현재 포즈의 손가락 사이에서 기준을 구한다.
+        private sealed class HandGrip
+        {
+            private readonly Transform _hand, _index, _little, _thumbTip, _middleMid, _indexTip;
+
+            internal HandGrip(ItemMotionPreview rig, string side)
+            {
+                _hand = rig.Bone("Hand." + side);
+                _index = rig.Bone("Index." + side);
+                _little = rig.Bone("Little." + side);
+                _thumbTip = rig.Bone("ThumbTip." + side);
+                _middleMid = rig.Bone("MiddleMid." + side);
+                _indexTip = rig.Bone("IndexTip." + side);
+            }
+
+            internal Vector3 Pinch => (_thumbTip.position + _indexTip.position) * .5f;
+            internal Vector3 Center => Vector3.Lerp((_thumbTip.position + _middleMid.position) * .5f,
+                (_index.position + _little.position) * .5f, .18f);
+            internal Vector3 Up => (_index.position - _little.position).normalized;
+            internal Quaternion Rotation => Quaternion.LookRotation(
+                Vector3.ProjectOnPlane(_middleMid.position - _hand.position, Up), Up);
+        }
+
         internal ItemMotionPreview()
         {
             _preview = new PreviewRenderUtility();
@@ -47,9 +76,22 @@ namespace DdaIT.EditorTools
                 _arm = Bone("UpperArm.R");
                 _elbow = Bone("Forearm.R");
                 _right = Bone("Hand.R");
-                _left = Bone("Hand.L");
                 _head = Bone("Head");
                 _chest = Bone("Chest");
+                _rightGrip = new HandGrip(this, "R");
+                _leftGrip = new HandGrip(this, "L");
+                _bones = _chest.root.GetComponentsInChildren<Transform>(true);
+                _transitionPose = new Pose[_bones.Length];
+                var wood = Load<Material>(Props + "Cork.mat");
+                var stringMaterial = Load<Material>(Props + "Iron.mat");
+                for (int i = 0; i < _bowSegments.Length; i++)
+                {
+                    var segment = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    _preview.AddSingleGO(segment);
+                    UnityEngine.Object.DestroyImmediate(segment.GetComponent<Collider>());
+                    segment.GetComponent<Renderer>().sharedMaterial = i < 5 ? wood : stringMaterial;
+                    _bowSegments[i] = segment.transform;
+                }
                 AddProp(PreviewItem.Potion, Props + "SmallPotion.prefab");
                 AddProp(PreviewItem.Apple, Props + "Apple.prefab");
                 AddProp(PreviewItem.Scrap, Props + "IronScrap.prefab");
@@ -82,12 +124,7 @@ namespace DdaIT.EditorTools
         {
             var prop = _preview.InstantiatePrefabInScene(Load<GameObject>(path));
             prop.transform.SetParent(_right, false);
-            if (item == PreviewItem.Sword)
-            {
-                prop.transform.localPosition = new Vector3(.09f,.032f,-.285f);
-                prop.transform.localRotation = new Quaternion(-.6049372f,.4940382f,.1345684f,-.6098104f);
-            }
-            else prop.transform.localPosition = new Vector3(.04f,.035f,-.055f);
+            if (item == PreviewItem.Apple) prop.transform.localScale *= 1.25f;
             _props.Add(item,prop);
         }
 
@@ -95,22 +132,43 @@ namespace DdaIT.EditorTools
         {
             Playback.Equip(item,now);
             _shotTime = double.NegativeInfinity;
+            _blendStart = double.NegativeInfinity;
+            foreach (var segment in _bowSegments) segment.gameObject.SetActive(item == PreviewItem.Bow);
             foreach (var pair in _props) pair.Value.SetActive(pair.Key == item);
             Sample(now);
+        }
+
+        internal void Aim(bool held, double now)
+        {
+            if (Playback.Aiming == held) return;
+            Sample(now);
+            if (Playback.Item == PreviewItem.Bow)
+                CapturePose(now);
+            Playback.Aim(held, now);
+        }
+
+        private void CapturePose(double now)
+        {
+            _blendStart = now;
+            for (int i = 0; i < _bones.Length; i++)
+                _transitionPose[i] = new Pose(_bones[i].localPosition, _bones[i].localRotation);
         }
 
         internal void Attack(double now)
         {
             Sample(now);
             if (!Playback.Attack(now, ActionClip?.length ?? 0f) || Playback.Item != PreviewItem.Bow) return;
-            _arrowOrigin = _left.position;
-            _arrowDirection = (_left.position - _right.position).normalized;
+            _arrowOrigin = _leftGrip.Center;
+            _arrowDirection = (_leftGrip.Center - _rightGrip.Pinch).normalized;
             _shotTime = now;
         }
 
         internal AnimationClip Sample(double now)
         {
+            var previous = Playback.Phase;
             Playback.Tick(now);
+            if (Playback.Item == PreviewItem.Bow && previous != Playback.Phase)
+                CapturePose(Playback.Started);
             var phase = Playback.Phase;
             var item = Playback.Item;
             AnimationClip clip = _idle;
@@ -120,18 +178,45 @@ namespace DdaIT.EditorTools
             {
                 clip = phase switch {
                     MotionPhase.Drawing => _draw, MotionPhase.Holding => _hold,
-                    MotionPhase.Releasing => _release, _ => _bowIdle
+                    MotionPhase.Releasing => _release, MotionPhase.Lowering => _lower, _ => _bowIdle
                 };
             }
             else if (item == PreviewItem.Sword)
                 clip = _guard;
 
             float age = (float)(now - Playback.Started);
-            bool once = phase == MotionPhase.Drawing || phase == MotionPhase.Releasing || phase == MotionPhase.Acting;
+            bool once = phase == MotionPhase.Drawing || phase == MotionPhase.Releasing || phase == MotionPhase.Acting || phase == MotionPhase.Lowering;
             clip.SampleAnimation(_actor, once ? Mathf.Clamp(age,0,clip.length) : Mathf.Repeat(age,clip.length));
-            if (phase == MotionPhase.Acting || item == PreviewItem.Empty || item == PreviewItem.Sword || item == PreviewItem.Bow)
-                return clip;
+            if (item == PreviewItem.Bow)
+            {
+                float blend = Mathf.SmoothStep(0, 1, (float)(now - _blendStart) / .10f);
+                if (blend < 1f)
+                    for (int i = 0; i < _bones.Length; i++)
+                    {
+                        var bone = _bones[i];
+                        bone.localPosition = Vector3.Lerp(_transitionPose[i].position, bone.localPosition, blend);
+                        bone.localRotation = Quaternion.Slerp(_transitionPose[i].rotation, bone.localRotation, blend);
+                    }
+                FitBow(now);
+            }
+            else if (item != PreviewItem.Empty)
+            {
+                if (phase != MotionPhase.Acting && item != PreviewItem.Sword) RestArm(item);
+                var prop = _props[item].transform;
+                prop.rotation = _rightGrip.Rotation;
+                Vector3 grip = item == PreviewItem.Ring ? _rightGrip.Pinch : _rightGrip.Center;
+                // 병목, 검 손잡이, 반지 테두리가 각각 파지점에 오도록 모델 원점을 보정한다.
+                float offset = item switch {
+                    PreviewItem.Potion => -.033f, PreviewItem.Sword => .27f,
+                    PreviewItem.Ring => -.037f, _ => 0f
+                };
+                prop.position = grip + prop.up * offset;
+            }
+            return clip;
+        }
 
+        private void RestArm(PreviewItem item)
+        {
             // 소품을 들고 대기할 때만 오른팔 위치를 보정한다.
             float reach = Vector3.Distance(_arm.position,_elbow.position) + Vector3.Distance(_elbow.position,_right.position);
             var frame = _actor.transform;
@@ -139,7 +224,6 @@ namespace DdaIT.EditorTools
             if (item == PreviewItem.Scrap) rest -= frame.up * (.14f*reach);
             if (item == PreviewItem.Ring) rest += frame.up * (.12f*reach);
             Reach(rest);
-            return clip;
         }
 
         private void Reach(Vector3 target)
@@ -158,6 +242,31 @@ namespace DdaIT.EditorTools
             joint.rotation = delta*joint.rotation;
         }
 
+        private void FitBow(double now)
+        {
+            Vector3 grip = _leftGrip.Center;
+            float height = Vector3.Distance(_actor.transform.position, _head.position);
+            Vector3 up = _leftGrip.Up * height * .29f;
+            Vector3 back = -_actor.transform.forward * height * .07f;
+            Vector3 top = grip + up + back, bottom = grip - up + back;
+            Vector3 nock = Vector3.Lerp((top + bottom) * .5f, _rightGrip.Pinch, Playback.DrawAmount(now));
+            Segment(0, grip - up * .15f, grip + up * .15f, .031f);
+            Segment(1, grip + up * .15f, grip + up * .58f, .024f);
+            Segment(2, grip + up * .58f, top, .017f);
+            Segment(3, grip - up * .15f, grip - up * .58f, .024f);
+            Segment(4, grip - up * .58f, bottom, .017f);
+            Segment(5, top, nock, .003f);
+            Segment(6, nock, bottom, .003f);
+        }
+
+        private void Segment(int index, Vector3 start, Vector3 end, float width)
+        {
+            var part = _bowSegments[index];
+            part.position = (start + end) * .5f;
+            part.rotation = Quaternion.FromToRotation(Vector3.up, end - start);
+            part.localScale = new Vector3(width, (end - start).magnitude * .5f, width);
+        }
+
         internal void Draw(Rect rect, double now, float yaw)
         {
             Sample(now);
@@ -171,12 +280,6 @@ namespace DdaIT.EditorTools
             GUI.DrawTexture(rect,_preview.EndPreview(),ScaleMode.StretchToFill);
             if (Playback.Item != PreviewItem.Bow) return;
 
-            Vector3 grip = _left.position;
-            var up = _actor.transform.up*height*.29f;
-            var forward = _actor.transform.forward;
-            var top = grip+up-forward*height*.07f;
-            var bottom = grip-up-forward*height*.07f;
-            var nock = Vector3.Lerp((top+bottom)*.5f,_right.position,Playback.DrawAmount(now));
             Vector3 Point(Vector3 world)
             {
                 var v = camera.WorldToViewportPoint(world);
@@ -184,10 +287,7 @@ namespace DdaIT.EditorTools
             }
             var saved = Handles.color;
             Handles.BeginGUI();
-            Handles.color = new Color(.85f,.60f,.30f);
-            Handles.DrawAAPolyLine(4,Point(top),Point(grip+up*.55f),Point(grip),Point(grip-up*.55f),Point(bottom));
             Handles.color = Color.white;
-            Handles.DrawAAPolyLine(2,Point(top),Point(nock),Point(bottom));
             float flight = (float)(now-_shotTime);
             if (flight >= 0 && flight < .4f)
             {
