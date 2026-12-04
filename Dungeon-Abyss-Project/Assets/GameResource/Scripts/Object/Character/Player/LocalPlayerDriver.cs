@@ -144,15 +144,21 @@ namespace DdaIT.Object.Character.Player
         private void OnEnable()
         {
             _quickSlotSubscription = _input.QuickSlotRequested.Subscribe(SelectQuickSlot);
-            _input.TestItemRequested += AddTestApple;
+            _input.TestItemRequested += AddTestItems;
             RefreshInputState();
         }
 
-        private void AddTestApple()
+        private void AddTestItems()
         {
             const int appleId = 1004;
-            if (_pawn.CanAct && TableManager.TryGetItem(appleId, out var apple))
+            const int trainingSwordId = 1003;
+            if (!_pawn.CanAct)
+                return;
+
+            if (TableManager.TryGetItem(appleId, out var apple))
                 Inventory.TryAdd(apple);
+            if (TableManager.TryGetItem(trainingSwordId, out var sword))
+                Inventory.TryAdd(sword);
         }
 
         private void OnDisable()
@@ -161,7 +167,7 @@ namespace DdaIT.Object.Character.Player
             _quickSlotSubscription = null;
             if (_input != null)
             {
-                _input.TestItemRequested -= AddTestApple;
+                _input.TestItemRequested -= AddTestItems;
                 _input.SetListening(false);
             }
         }
