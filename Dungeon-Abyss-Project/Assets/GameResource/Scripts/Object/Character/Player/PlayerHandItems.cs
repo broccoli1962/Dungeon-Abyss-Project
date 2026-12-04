@@ -13,10 +13,18 @@ namespace DdaIT.Object.Character.Player
             public int ItemId;
             public GameObject Model;
             public WeaponHitVolume Weapon;
-            public ItemMotionProfile Profile;
+            public HandItemKind Kind;
+            public AnimationClip UseClip;
+        }
+
+        [Serializable]
+        private struct BowClips
+        {
+            public AnimationClip Idle, Draw, AimHold, Lower, Release;
         }
 
         [SerializeField] private Entry[] _items;
+        [SerializeField] private BowClips _bowClips;
         [SerializeField] private PlayerCombatController _combat;
         [SerializeField] private Animator _animator;
         [SerializeField] private GameObject _arrowPrefab;
@@ -31,23 +39,36 @@ namespace DdaIT.Object.Character.Player
         private double _started;
         private string _playing;
         private readonly List<KeyValuePair<AnimationClip, AnimationClip>> _itemOverrides = new();
-        private ItemMotionProfile _bowProfile;
-        private ItemMotionProfile _profile;
+        private Entry _equipped;
         private AnimatorOverrideController _overrides;
         private bool _allowRestPose;
 
         internal double ServerTime { get; set; }
-        internal float DrawSeconds => _bowProfile.DrawSeconds;
-        internal float ReleaseSeconds => _bowProfile.ReleaseSeconds;
+        internal float DrawSeconds => _bowClips.Draw.length;
+        internal float ReleaseSeconds => _bowClips.Release.length;
         internal Vector3 ArrowOrigin => _left.Center;
-        internal float UseSeconds(int id) => id == _visibleId && _profile != null &&
-            _profile.Kind is HandItemKind.Apple or HandItemKind.Potion && _profile.Action != null
-                ? _profile.Action.length : 0;
+        internal float UseSeconds(int id) => id == _visibleId && _equipped.UseClip != null
+            ? _equipped.UseClip.length : 0;
+
+        private AnimationClip ClipFor(string state)
+        {
+            if (state == "ItemUse") return _equipped.UseClip;
+            if (_equipped.Kind != HandItemKind.Bow) return null;
+            return state switch
+            {
+                "ItemHold" => _bowClips.Idle,
+                "BowDraw" => _bowClips.Draw,
+                "BowAimHold" => _bowClips.AimHold,
+                "BowLower" => _bowClips.Lower,
+                "BowRelease" => _bowClips.Release,
+                _ => null
+            };
+        }
 
         internal HandItemKind Kind(int id)
         {
             foreach (var item in _items)
-                if (item.ItemId == id && item.Profile != null) return item.Profile.Kind;
+                if (item.ItemId == id) return item.Kind;
             return HandItemKind.Empty;
         }
         private void Awake()
@@ -57,8 +78,6 @@ namespace DdaIT.Object.Character.Player
             _overrides.GetOverrides(_itemOverrides);
             _itemOverrides.RemoveAll(pair => pair.Key.name is not
                 ("ItemHold" or "ItemUse" or "BowDraw" or "BowAimHold" or "BowLower" or "BowRelease"));
-            foreach (var item in _items)
-                if (item.ItemId == BowId) _bowProfile = item.Profile;
             var bones = new Dictionary<string, Transform>();
             foreach (var bone in _animator.GetComponentsInChildren<Transform>(true))
                 bones.TryAdd(bone.name, bone);
@@ -88,20 +107,23 @@ namespace DdaIT.Object.Character.Player
         {
             _visibleId = itemId;
             _model = null;
-            WeaponHitVolume weapon = null;
-            _profile = null;
+            _equipped = default;
             foreach (var item in _items)
             {
                 bool selected = item.ItemId == itemId;
                 item.Model.SetActive(selected);
-                if (selected) { _model = item.Model.transform; weapon = item.Weapon; _profile = item.Profile; }
+                if (selected)
+                {
+                    _equipped = item;
+                    _model = item.Model.transform;
+                }
             }
             _nockedArrow.gameObject.SetActive(false);
-            _combat.SetWeapon(weapon);
+            _combat.SetWeapon(_equipped.Weapon);
             for (int i = 0; i < _itemOverrides.Count; i++)
             {
                 var key = _itemOverrides[i].Key;
-                _itemOverrides[i] = new(key, _profile != null ? _profile.ClipFor(key.name) : null);
+                _itemOverrides[i] = new(key, ClipFor(key.name));
             }
             _overrides.ApplyOverrides(_itemOverrides);
             _playing = null;
@@ -122,7 +144,7 @@ namespace DdaIT.Object.Character.Player
                 MotionPhase.Releasing => "BowRelease",
                 _ => "ItemHold"
             };
-            var clip = alive && _profile != null ? _profile.ClipFor(state) : null;
+            var clip = alive ? ClipFor(state) : null;
             if (clip != null && (_playing != state || _started != started))
             {
                 float time = Mathf.Max(0, (float)(now - started));

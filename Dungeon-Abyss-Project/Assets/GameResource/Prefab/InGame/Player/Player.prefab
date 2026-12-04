@@ -515,27 +515,39 @@ MonoBehaviour:
   - ItemId: 1001
     Model: {fileID: 4006884081062134604}
     Weapon: {fileID: 0}
-    Profile: {fileID: 11400000, guid: d5d26fec5e5e44c44a375eede46258b9, type: 2}
+    Kind: 1
+    UseClip: {fileID: 7400000, guid: 515bb45c02d180d44beaa82ba6175f0e, type: 2}
   - ItemId: 1002
     Model: {fileID: 7367586621358135812}
     Weapon: {fileID: 0}
-    Profile: {fileID: 11400000, guid: f583a6390fe161e449e347950d246069, type: 2}
+    Kind: 2
+    UseClip: {fileID: 0}
   - ItemId: 1003
     Model: {fileID: 6030506554298900503}
     Weapon: {fileID: 4003354285644673348}
-    Profile: {fileID: 11400000, guid: f42749c3867484b49883674722a3de1b, type: 2}
+    Kind: 3
+    UseClip: {fileID: 0}
   - ItemId: 1004
     Model: {fileID: 4238715572663532946}
     Weapon: {fileID: 0}
-    Profile: {fileID: 11400000, guid: df5a543716fc5b545a326914c0d93578, type: 2}
+    Kind: 4
+    UseClip: {fileID: 7400000, guid: 6d7c02cb1fc72ce4dbeac0e800aeb093, type: 2}
   - ItemId: 1005
     Model: {fileID: 6849924470859300197}
     Weapon: {fileID: 0}
-    Profile: {fileID: 11400000, guid: aa369be99f73e1444b57aca0fcf92f18, type: 2}
+    Kind: 5
+    UseClip: {fileID: 0}
   - ItemId: 9901
     Model: {fileID: 4350961093573519025}
     Weapon: {fileID: 0}
-    Profile: {fileID: 11400000, guid: f9fedcbad9941954db0659bc0d43a77c, type: 2}
+    Kind: 6
+    UseClip: {fileID: 0}
+  _bowClips:
+    Idle: {fileID: 7400000, guid: 5a5070b6f7d228e4883ae7de1588d3e3, type: 2}
+    Draw: {fileID: 7400000, guid: 20ed722e94e8bfe4aa7a8a472a8669a1, type: 2}
+    AimHold: {fileID: 7400000, guid: 4b51ca819a579dc468688c4ecd967647, type: 2}
+    Lower: {fileID: 7400000, guid: 2794a7c46574d864da1a1ac5b13838db, type: 2}
+    Release: {fileID: 7400000, guid: 87b534322477d77459e5806aab0a87b2, type: 2}
   _combat: {fileID: 3009230164092164904}
   _animator: {fileID: 5712642182925007735}
   _arrowPrefab: {fileID: 3035420094057300998, guid: b32e303304ee75245928cddbe3336319, type: 3}
