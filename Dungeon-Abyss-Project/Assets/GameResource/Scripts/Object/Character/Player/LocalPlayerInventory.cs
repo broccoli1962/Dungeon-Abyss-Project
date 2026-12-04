@@ -1,13 +1,18 @@
 using System;
+using R3;
 
 namespace DdaIT.Object.Character.Player
 {
-    public sealed class LocalPlayerInventory
+    public sealed class LocalPlayerInventory : IDisposable
     {
         // 인벤토리 팝업에 표시되는 15개 슬롯.
         private readonly (int ItemId, int Count)[] _slots = new (int, int)[20];
 
-        public event Action Changed;
+        private readonly Subject<Unit> _changed = new();
+        public Observable<Unit> Changed => _changed;
+
+        /// <summary>인벤토리 변경 알림을 정리한다.</summary>
+        public void Dispose() => _changed.Dispose();
 
         /// <summary>해당 슬롯에 들어 있는 아이템 수량을 반환한다.</summary>
         public int GetCount(int index) => index >= 0 && index < _slots.Length ? _slots[index].Count : 0;
@@ -33,7 +38,7 @@ namespace DdaIT.Object.Character.Player
                     continue;
 
                 _slots[i] = (item.id, slot.Count + 1);
-                Changed?.Invoke();
+                _changed.OnNext(Unit.Default);
                 return true;
             }
 
@@ -70,7 +75,7 @@ namespace DdaIT.Object.Character.Player
 
             int added = count - remaining;
             if (added > 0)
-                Changed?.Invoke();
+                _changed.OnNext(Unit.Default);
             return added;
         }
 
@@ -83,7 +88,7 @@ namespace DdaIT.Object.Character.Player
                 return;
 
             HeldStack = default;
-            Changed?.Invoke();
+            _changed.OnNext(Unit.Default);
         }
 
         /// <summary>빈손이면 스택을 집고, 들고 있으면 배치하거나 교환한다.</summary>
@@ -121,7 +126,7 @@ namespace DdaIT.Object.Character.Player
                 HeldStack = slot;
             }
 
-            Changed?.Invoke();
+            _changed.OnNext(Unit.Default);
             return true;
         }
 
@@ -155,7 +160,7 @@ namespace DdaIT.Object.Character.Player
                 _slots[toIndex] = fromSlot;
             }
 
-            Changed?.Invoke();
+            _changed.OnNext(Unit.Default);
             return true;
         }
     }

@@ -2,6 +2,7 @@ using System;
 using DdaIT.Object.Character.Player;
 using DdaIT.Object.Management;
 using DdaIT.Util.Input;
+using R3;
 using UnityEngine;
 
 namespace DdaIT.Object.UI
@@ -11,18 +12,17 @@ namespace DdaIT.Object.UI
         private UiPointerBlockerService _uiPointerService;
 
         private LocalPlayerInventory _inventory;
+        private IDisposable _inventorySubscription;
         private Action _dropHeldStack;
 
         /// <summary>기존 구독을 해제하고 현재 플레이어의 슬롯과 포인터를 연결한다.</summary>
         public void Bind(UiPointerBlockerService service, LocalPlayerInventory inventory = null,
             Action dropHeldStack = null)
         {
-            if (_inventory != null)
-                _inventory.Changed -= Refresh;
+            _inventorySubscription?.Dispose();
             _inventory = inventory;
             _dropHeldStack = dropHeldStack;
-            if (_inventory != null)
-                _inventory.Changed += Refresh;
+            _inventorySubscription = inventory?.Changed.Subscribe(_ => Refresh());
             Refresh();
 
             if (_uiPointerService == service)
@@ -44,8 +44,8 @@ namespace DdaIT.Object.UI
 
         public override void OnClose()
         {
-            if (_inventory != null)
-                _inventory.Changed -= Refresh;
+            _inventorySubscription?.Dispose();
+            _inventorySubscription = null;
             _inventory = null;
             _dropHeldStack = null;
             _uiPointerService?.Unregister(View);

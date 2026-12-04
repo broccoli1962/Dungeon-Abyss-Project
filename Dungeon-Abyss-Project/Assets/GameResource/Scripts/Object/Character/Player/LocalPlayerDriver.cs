@@ -167,6 +167,7 @@ namespace DdaIT.Object.Character.Player
 
         private void OnDestroy()
         {
+            Inventory.Dispose();
             _selectedQuickSlot.Dispose();
             _inventoryRequested.Dispose();
         }
