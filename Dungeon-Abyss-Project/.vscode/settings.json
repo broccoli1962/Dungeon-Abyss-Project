@@ -56,5 +56,8 @@
         "temp/": true,
         "Temp/": true
     },
-    "dotnet.defaultSolution": "Dungeon-Abyss-Project.sln"
+    "dotnet.defaultSolution": "Dungeon-Abyss-Project.slnx",
+    "dotrush.roslyn.projectOrSolutionFiles": [
+        "d:\\Unity\\Dungeon-Abyss-Project\\Dungeon-Abyss-Project\\Dungeon-Abyss-Project.sln"
+    ]
 }
