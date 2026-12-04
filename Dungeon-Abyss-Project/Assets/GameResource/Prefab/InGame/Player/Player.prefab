@@ -548,6 +548,10 @@ MonoBehaviour:
     AimHold: {fileID: 7400000, guid: 4b51ca819a579dc468688c4ecd967647, type: 2}
     Lower: {fileID: 7400000, guid: 2794a7c46574d864da1a1ac5b13838db, type: 2}
     Release: {fileID: 7400000, guid: 87b534322477d77459e5806aab0a87b2, type: 2}
+    AimForward: {fileID: 7400000, guid: 2e347e6ce85545a4a8da7f1f862bc47c, type: 2}
+    AimBackward: {fileID: 7400000, guid: 2dc49d3cff9388b40a3c20d85c3cf128, type: 2}
+    StrafeLeft: {fileID: 7400000, guid: 6122851ba1d70444691cea71ef25d4dd, type: 2}
+    StrafeRight: {fileID: 7400000, guid: 5b4b28ae7f0eafd4398eb5268646844e, type: 2}
   _combat: {fileID: 3009230164092164904}
   _animator: {fileID: 5712642182925007735}
   _arrowPrefab: {fileID: 3035420094057300998, guid: b32e303304ee75245928cddbe3336319, type: 3}

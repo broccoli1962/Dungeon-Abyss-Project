@@ -21,6 +21,7 @@ namespace DdaIT.Object.Character.Player
         private struct BowClips
         {
             public AnimationClip Idle, Draw, AimHold, Lower, Release;
+            public AnimationClip AimForward, AimBackward, StrafeLeft, StrafeRight;
         }
 
         [SerializeField] private Entry[] _items;
@@ -61,6 +62,11 @@ namespace DdaIT.Object.Character.Player
                 "BowAimHold" => _bowClips.AimHold,
                 "BowLower" => _bowClips.Lower,
                 "BowRelease" => _bowClips.Release,
+                "AN_Explorer_AimIdle" => _bowClips.AimHold,
+                "AN_Explorer_AimForward" => _bowClips.AimForward,
+                "AN_Explorer_AimBackward" => _bowClips.AimBackward,
+                "AN_Explorer_StrafeLeft" => _bowClips.StrafeLeft,
+                "AN_Explorer_StrafeRight" => _bowClips.StrafeRight,
                 _ => null
             };
         }
@@ -77,7 +83,9 @@ namespace DdaIT.Object.Character.Player
             _animator.runtimeAnimatorController = _overrides;
             _overrides.GetOverrides(_itemOverrides);
             _itemOverrides.RemoveAll(pair => pair.Key.name is not
-                ("ItemHold" or "ItemUse" or "BowDraw" or "BowAimHold" or "BowLower" or "BowRelease"));
+                ("ItemHold" or "ItemUse" or "BowDraw" or "BowAimHold" or "BowLower" or "BowRelease"
+                or "AN_Explorer_AimIdle" or "AN_Explorer_AimForward" or "AN_Explorer_AimBackward"
+                or "AN_Explorer_StrafeLeft" or "AN_Explorer_StrafeRight"));
             var bones = new Dictionary<string, Transform>();
             foreach (var bone in _animator.GetComponentsInChildren<Transform>(true))
                 bones.TryAdd(bone.name, bone);
