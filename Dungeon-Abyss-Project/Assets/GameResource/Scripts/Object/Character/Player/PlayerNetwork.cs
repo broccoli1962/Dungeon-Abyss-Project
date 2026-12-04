@@ -27,7 +27,6 @@ namespace DdaIT.Object.Character
         private readonly Subject<PlayerVital> _vitalChanged = new();
         private IDisposable _damageSub;
         private IDisposable _attackSub;
-        private IDisposable _interactSub;
         private RunSimulation _simulation;
         private CharacterCommand _pending;
         private bool _hasCommand;
@@ -55,7 +54,6 @@ namespace DdaIT.Object.Character
             _lifeState.OnValueChanged += OnLifeStateChanged;
             _pawn.SetSlot(Slot);
             _pawn.ApplyLifeState(_lifeState.Value);
-            _interactSub = _driver.InteractRequested.Subscribe(_ => RequestInteractRpc());
             _attackSub = _driver.AttackRequested.Subscribe(_ => RequestAttack());
             RefreshInputAuthority();
         }
@@ -67,8 +65,6 @@ namespace DdaIT.Object.Character
             _vitals.OnValueChanged -= OnVitalsChanged;
             _lifeState.OnValueChanged -= OnLifeStateChanged;
             _hasCommand = false;
-            _interactSub?.Dispose();
-            _interactSub = null;
             _attackSub?.Dispose();
             _attackSub = null;
             _driver.SetInputAuthority(false);
@@ -186,9 +182,6 @@ namespace DdaIT.Object.Character
             if (_simulation != null && _simulation.CanPlayerAct(Slot) && _pawn.TryPlayAttack())
                 AttackApproveRpc();
         }
-
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void RequestInteractRpc() => _simulation?.TryInteract(Slot);
 
         private void OnDamage(DamageApplied damage)
         {

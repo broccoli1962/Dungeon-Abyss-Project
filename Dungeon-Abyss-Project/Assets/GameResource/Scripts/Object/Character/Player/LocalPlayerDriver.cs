@@ -5,6 +5,7 @@ using DdaIT.Object.Common;
 using DdaIT.Util.Input;
 using R3;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace DdaIT.Object.Character.Player
 {
@@ -12,7 +13,8 @@ namespace DdaIT.Object.Character.Player
     {
         [SerializeField] private LocalPlayerInput _input;
         [SerializeField] private PlayerPawn _pawn;
-        [SerializeField, Min(0f)] private float _pickupRadius = 1.5f;
+        [FormerlySerializedAs("_pickupRadius")]
+        [SerializeField, Min(0f)] private float _interactionRadius = 1.5f;
 
         private System.IDisposable _quickSlotSubscription;
         private bool _hasInputAuthority;
@@ -24,8 +26,6 @@ namespace DdaIT.Object.Character.Player
         public const int QuickSlotCount = 5;
         public bool InputEnabled => _input.IsListening;
         public Observable<bool> InputEnabledChanged => _input.ListeningChanged;
-        private readonly Subject<Unit> _interactRequested = new();
-        public Observable<Unit> InteractRequested => _interactRequested;
         public Observable<Unit> AttackRequested => _input.AttackRequested;
         public Observable<Unit> InventoryRequested => _inventoryRequested;
         public LocalPlayerInventory Inventory { get; } = new();
@@ -80,8 +80,8 @@ namespace DdaIT.Object.Character.Player
             }
 
             var pose = _pawn.ReadPose();
-            if (input.InteractPressed && !TryInteractWithItemBox(pose.Position))
-                _interactRequested.OnNext(Unit.Default);
+            if (input.InteractPressed)
+                FindNearestInteractable(pose.Position)?.Interact(this);
 
             return new CharacterCommand
             {
@@ -93,31 +93,27 @@ namespace DdaIT.Object.Character.Player
             };
         }
 
-        private bool TryInteractWithItemBox(Vector3 origin)
+        private IInteractable FindNearestInteractable(Vector3 origin)
         {
-            var hits = Physics.OverlapSphere(origin, _pickupRadius, LayerMask.GetMask("Items"),
-                QueryTriggerInteraction.Ignore);
-            ItemBox nearest = null;
+            var hits = Physics.OverlapSphere(origin, _interactionRadius, Physics.AllLayers,
+                QueryTriggerInteraction.Collide);
+            IInteractable nearest = null;
             float nearestDistanceSq = float.PositiveInfinity;
             foreach (var hit in hits)
             {
-                if (!hit.TryGetComponent<ItemBox>(out var box) || box.Count <= 0)
+                var target = hit.GetComponentInParent<IInteractable>();
+                if (target == null || !target.CanInteract(this))
                     continue;
 
                 float distanceSq = (hit.ClosestPoint(origin) - origin).sqrMagnitude;
                 if (distanceSq < nearestDistanceSq)
                 {
-                    nearest = box;
+                    nearest = target;
                     nearestDistanceSq = distanceSq;
                 }
             }
 
-            if (nearest == null)
-                return false;
-
-            nearest.PickUp(Inventory);
-            // 인벤토리가 가득 찼어도 같은 입력으로 문을 열지 않는다.
-            return true;
+            return nearest;
         }
 
         /// <summary>네트워크 소유자에게만 로컬 입력을 허용한다.</summary>
@@ -172,7 +168,6 @@ namespace DdaIT.Object.Character.Player
         private void OnDestroy()
         {
             _selectedQuickSlot.Dispose();
-            _interactRequested.Dispose();
             _inventoryRequested.Dispose();
         }
     }
