@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+
+namespace DdaIT.EditorTools
+{
+    internal sealed class ItemMotionPreview : IDisposable
+    {
+        private const string Explorer = "Assets/GameResource/External/Models/ExplorerPlayer/";
+        private const string Swing = Explorer + "Animations/SwingAnything/AN_Explorer_";
+        private const string Longbow = Explorer + "Animations/Longbow/AN_Explorer_Longbow_Standing";
+        private const string Props = "Assets/GameResource/Prefab/InGame/HandItems/";
+        private readonly AnimationClip _idle = Load<AnimationClip>(Swing + "Idle.anim");
+        private readonly AnimationClip _guard = Load<AnimationClip>(Swing + "AimIdle.anim");
+        private readonly AnimationClip _slash = Load<AnimationClip>(Swing + "Attack.anim");
+        private readonly AnimationClip _bowIdle = Load<AnimationClip>(Longbow + "Idle01.anim");
+        private readonly AnimationClip _draw = Load<AnimationClip>(Longbow + "DrawArrow.anim");
+        private readonly AnimationClip _hold = Load<AnimationClip>(Longbow + "AimIdle01.anim");
+        private readonly AnimationClip _release = Load<AnimationClip>(Longbow + "AimRecoil.anim");
+        private readonly PreviewRenderUtility _preview;
+        private readonly GameObject _actor;
+        private readonly Transform _arm, _elbow, _right, _left, _head, _chest;
+        private readonly Dictionary<PreviewItem, GameObject> _props = new();
+        private Vector3 _arrowOrigin, _arrowDirection;
+        private double _shotTime = double.NegativeInfinity;
+        internal ItemMotionPlayback Playback { get; }
+        internal Vector3 RightHand => _right.position;
+
+        internal ItemMotionPreview()
+        {
+            _preview = new PreviewRenderUtility();
+            try
+            {
+                _actor = _preview.InstantiatePrefabInScene(Load<GameObject>(Explorer + "ExplorerPlayer.fbx"));
+                if (_actor.TryGetComponent<Animator>(out var animator)) animator.enabled = false;
+                _arm = Bone("UpperArm.R");
+                _elbow = Bone("Forearm.R");
+                _right = Bone("Hand.R");
+                _left = Bone("Hand.L");
+                _head = Bone("Head");
+                _chest = Bone("Chest");
+                AddProp(PreviewItem.Potion, Props + "SmallPotion.prefab");
+                AddProp(PreviewItem.Apple, Props + "Apple.prefab");
+                AddProp(PreviewItem.Scrap, Props + "IronScrap.prefab");
+                AddProp(PreviewItem.Ring, Props + "Ring.prefab");
+                AddProp(PreviewItem.Sword, "Assets/GameResource/Prefab/InGame/Weapon/TestSword.prefab");
+                Playback = new ItemMotionPlayback(_draw.length, _release.length, _slash.length);
+                _preview.cameraFieldOfView = 31f;
+                _preview.camera.nearClipPlane = .01f;
+                _preview.camera.farClipPlane = 100f;
+                _preview.ambientColor = Color.gray;
+                _preview.lights[0].intensity = 1.3f;
+                _preview.lights[0].transform.rotation = Quaternion.Euler(35,-35,0);
+                _preview.lights[1].intensity = .75f;
+                Equip(PreviewItem.Sword, 0);
+            }
+            catch { _preview.Cleanup(); throw; }
+        }
+
+        private static T Load<T>(string path) where T : UnityEngine.Object =>
+            AssetDatabase.LoadAssetAtPath<T>(path) ?? throw new InvalidOperationException("모션 테스트 에셋을 찾을 수 없습니다. " + path);
+
+        private Transform Bone(string name)
+        {
+            foreach (var bone in _actor.GetComponentsInChildren<Transform>(true))
+                if (bone.name == name) return bone;
+            throw new InvalidOperationException("탐험가 리그에서 본을 찾을 수 없습니다. " + name);
+        }
+
+        private void AddProp(PreviewItem item, string path)
+        {
+            var prop = _preview.InstantiatePrefabInScene(Load<GameObject>(path));
+            prop.transform.SetParent(_right, false);
+            if (item == PreviewItem.Sword)
+            {
+                prop.transform.localPosition = new Vector3(.09f,.032f,-.285f);
+                prop.transform.localRotation = new Quaternion(-.6049372f,.4940382f,.1345684f,-.6098104f);
+            }
+            else prop.transform.localPosition = new Vector3(.04f,.035f,-.055f);
+            _props.Add(item,prop);
+        }
+
+        internal void Equip(PreviewItem item, double now)
+        {
+            Playback.Equip(item,now);
+            _shotTime = double.NegativeInfinity;
+            foreach (var pair in _props) pair.Value.SetActive(pair.Key == item);
+            Sample(now);
+        }
+
+        internal void Attack(double now)
+        {
+            Sample(now);
+            if (!Playback.Attack(now) || Playback.Item != PreviewItem.Bow) return;
+            _arrowOrigin = _left.position;
+            _arrowDirection = (_left.position - _right.position).normalized;
+            _shotTime = now;
+        }
+
+        internal void Sample(double now)
+        {
+            Playback.Tick(now);
+            var phase = Playback.Phase;
+            var item = Playback.Item;
+            AnimationClip clip = _idle;
+            if (item == PreviewItem.Bow)
+            {
+                clip = phase switch {
+                    MotionPhase.Drawing => _draw, MotionPhase.Holding => _hold,
+                    MotionPhase.Releasing => _release, _ => _bowIdle
+                };
+            }
+            else if (item == PreviewItem.Sword)
+                clip = phase == MotionPhase.Acting ? _slash : _guard;
+
+            float age = (float)(now - Playback.Started);
+            bool once = phase == MotionPhase.Drawing || phase == MotionPhase.Releasing || phase == MotionPhase.Acting;
+            clip.SampleAnimation(_actor, once ? Mathf.Clamp(age,0,clip.length) : Mathf.Repeat(age,clip.length));
+            if (item == PreviewItem.Empty || item == PreviewItem.Sword || item == PreviewItem.Bow) return;
+
+            // 기본 이동 자세에서 오른팔만 조정해 쥔 손을 가슴 또는 입으로 가져온다.
+            float reach = Vector3.Distance(_arm.position,_elbow.position) + Vector3.Distance(_elbow.position,_right.position);
+            var frame = _actor.transform;
+            var rest = _chest.position + (frame.right*.34f + frame.forward*.48f - frame.up*.22f)*reach;
+            if (item == PreviewItem.Scrap) rest -= frame.up * (.14f*reach);
+            if (item == PreviewItem.Ring) rest += frame.up * (.12f*reach);
+            float progress = phase == MotionPhase.Acting ? Mathf.Clamp01(age/ItemMotionPlayback.UseSeconds) : 0f;
+            float lift = Mathf.SmoothStep(0,1,Mathf.Sin(progress*Mathf.PI));
+            var mouth = _head.position + (frame.forward*.16f + frame.up*.12f)*reach;
+            Reach(Vector3.Lerp(rest,mouth,lift));
+            if (item == PreviewItem.Potion) _right.Rotate(Vector3.forward,-65f*lift,Space.Self);
+        }
+
+        private void Reach(Vector3 target)
+        {
+            // 두 관절을 반복 회전해 현재 클립의 팔꿈치 방향을 유지한다.
+            for (int i=0;i<5;i++)
+            {
+                TurnTowards(_elbow,target);
+                TurnTowards(_arm,target);
+            }
+        }
+
+        private void TurnTowards(Transform joint, Vector3 target)
+        {
+            var delta = Quaternion.FromToRotation(_right.position-joint.position,target-joint.position);
+            joint.rotation = delta*joint.rotation;
+        }
+
+        internal void Draw(Rect rect, double now, float yaw)
+        {
+            Sample(now);
+            var camera = _preview.camera;
+            var center = Vector3.Lerp(_actor.transform.position,_head.position,.62f);
+            float height = Mathf.Max(.5f,Vector3.Distance(_actor.transform.position,_head.position));
+            camera.transform.position = center + Quaternion.Euler(-5,yaw,0)*Vector3.forward*(height*2.6f);
+            camera.transform.LookAt(center);
+            _preview.BeginPreview(rect,GUIStyle.none);
+            _preview.Render(true);
+            GUI.DrawTexture(rect,_preview.EndPreview(),ScaleMode.StretchToFill);
+            if (Playback.Item != PreviewItem.Bow) return;
+
+            Vector3 grip = _left.position;
+            var up = _actor.transform.up*height*.29f;
+            var forward = _actor.transform.forward;
+            var top = grip+up-forward*height*.07f;
+            var bottom = grip-up-forward*height*.07f;
+            var nock = Vector3.Lerp((top+bottom)*.5f,_right.position,Playback.DrawAmount(now));
+            Vector3 Point(Vector3 world)
+            {
+                var v = camera.WorldToViewportPoint(world);
+                return new Vector3(rect.x+v.x*rect.width,rect.yMax-v.y*rect.height);
+            }
+            var saved = Handles.color;
+            Handles.BeginGUI();
+            Handles.color = new Color(.85f,.60f,.30f);
+            Handles.DrawAAPolyLine(4,Point(top),Point(grip+up*.55f),Point(grip),Point(grip-up*.55f),Point(bottom));
+            Handles.color = Color.white;
+            Handles.DrawAAPolyLine(2,Point(top),Point(nock),Point(bottom));
+            float flight = (float)(now-_shotTime);
+            if (flight >= 0 && flight < .4f)
+            {
+                var tip = _arrowOrigin + _arrowDirection*(height*(.6f+4f*flight));
+                Handles.DrawAAPolyLine(3,Point(tip-_arrowDirection*height*.4f),Point(tip));
+            }
+            Handles.color = saved;
+            Handles.EndGUI();
+        }
+
+        public void Dispose() => _preview.Cleanup();
+    }
+}
