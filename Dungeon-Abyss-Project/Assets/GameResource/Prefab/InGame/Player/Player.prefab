@@ -554,7 +554,6 @@ MonoBehaviour:
     StrafeRight: {fileID: 7400000, guid: 5b4b28ae7f0eafd4398eb5268646844e, type: 2}
   _combat: {fileID: 3009230164092164904}
   _animator: {fileID: 5712642182925007735}
-  _arrowPrefab: {fileID: 3035420094057300998, guid: b32e303304ee75245928cddbe3336319, type: 3}
   _bow: {fileID: 790946686695180478}
   _nockedArrow: {fileID: 2556317343106156049}
 --- !u!1 &1401992943868826566
@@ -957,6 +956,7 @@ MonoBehaviour:
   _pawn: {fileID: 7620385657893488093}
   _driver: {fileID: 2567872301935861464}
   _handItems: {fileID: 9011177263912837606}
+  _arrowPrefab: {fileID: 3035420094057300998, guid: b32e303304ee75245928cddbe3336319, type: 3}
 --- !u!114 &2567872301935861464
 MonoBehaviour:
   m_ObjectHideFlags: 0

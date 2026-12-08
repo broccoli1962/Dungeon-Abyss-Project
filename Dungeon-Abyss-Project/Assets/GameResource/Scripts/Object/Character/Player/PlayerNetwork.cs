@@ -15,6 +15,7 @@ namespace DdaIT.Object.Character
         [SerializeField] private PlayerPawn _pawn;
         [SerializeField] private LocalPlayerDriver _driver;
         [SerializeField] private PlayerHandItems _handItems;
+        [SerializeField] private GameObject _arrowPrefab;
 
         private struct HandState : INetworkSerializable, IEquatable<HandState>
         {
@@ -312,8 +313,11 @@ namespace DdaIT.Object.Character
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void LaunchArrowRpc(Vector3 origin, Vector3 direction) =>
-            _handItems.LaunchArrow(origin, direction, IsServer ? OnArrowImpact : null);
+        private void LaunchArrowRpc(Vector3 origin, Vector3 direction)
+        {
+            var arrow = Instantiate(_arrowPrefab, origin, Quaternion.LookRotation(direction));
+            arrow.AddComponent<PlayerArrowFlight>().Launch(transform, IsServer ? OnArrowImpact : null);
+        }
 
         private void OnArrowImpact(Collider other)
         {

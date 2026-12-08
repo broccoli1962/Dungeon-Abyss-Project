@@ -28,7 +28,6 @@ namespace DdaIT.Object.Character.Player
         [SerializeField] private BowClips _bowClips;
         [SerializeField] private PlayerCombatController _combat;
         [SerializeField] private Animator _animator;
-        [SerializeField] private GameObject _arrowPrefab;
         [SerializeField] private Transform _bow, _nockedArrow;
         private HandGrip _right, _left;
         private Transform _model, _arm, _elbow, _hand, _chest;
@@ -213,12 +212,6 @@ namespace DdaIT.Object.Character.Player
         private void OnDestroy()
         {
             if (_overrides != null) Destroy(_overrides);
-        }
-
-        internal void LaunchArrow(Vector3 position, Vector3 direction, Action<Collider> onImpact)
-        {
-            var arrow = Instantiate(_arrowPrefab, position, Quaternion.LookRotation(direction));
-            arrow.AddComponent<PlayerArrowFlight>().Launch(_animator.transform, onImpact);
         }
     }
 }
