@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DdaIT.Object.Management;
 using DdaIT.Object.Session;
 using DdaIT.Util;
 using UnityEngine;
@@ -110,11 +111,11 @@ namespace DdaIT.Object.Character.Player
 
         internal float GetItemMotionDuration(ItemAnimationPhase phase) => _animation.GetItemMotionDuration(phase);
 
-        internal void ApplyHeldAction(HeldItemAction action, AnimatorOverrideController animatorOverride,
+        internal void ApplyHeldAction(HeldItemAction action, HeldItemDefinition item,
             ItemAnimationPhase phase, float elapsedSeconds)
         {
             _combat.SetHeldAction(action, phase);
-            _animation.ApplyItemMotion(animatorOverride, phase, elapsedSeconds);
+            _animation.ApplyItemMotion(item?.AnimatorOverride, phase, elapsedSeconds, item?.CarryHands ?? HeldItemCarry.None);
         }
 
         /// <summary>생존 중이고 이전 공격이 끝났으면 공격을 시작한다.</summary>

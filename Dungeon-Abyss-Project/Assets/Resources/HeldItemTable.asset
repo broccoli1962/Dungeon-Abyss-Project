@@ -16,36 +16,42 @@ MonoBehaviour:
   - _itemKey: SmallPotion
     _modelKey: Assets/GameResource/Prefab/InGame/HandItems/SmallPotion.prefab
     _action: 3
+    _carryHands: 0
     _animatorOverride: {fileID: 0}
     _hitCenter: {x: 0, y: 0, z: 0}
     _hitHalfExtents: {x: 0, y: 0, z: 0}
   - _itemKey: IronScrap
     _modelKey: Assets/GameResource/Prefab/InGame/HandItems/IronScrap.prefab
     _action: 0
+    _carryHands: 0
     _animatorOverride: {fileID: 0}
     _hitCenter: {x: 0, y: 0, z: 0}
     _hitHalfExtents: {x: 0, y: 0, z: 0}
   - _itemKey: TrainingSword
     _modelKey: Assets/GameResource/Prefab/InGame/HandItems/TrainingSword.prefab
     _action: 1
+    _carryHands: 0
     _animatorOverride: {fileID: 0}
     _hitCenter: {x: 0, y: 0.30400002, z: 0}
     _hitHalfExtents: {x: 0.129, y: 0.431, z: 0.07}
   - _itemKey: Apple
     _modelKey: Assets/GameResource/Prefab/InGame/HandItems/Apple.prefab
     _action: 2
+    _carryHands: 0
     _animatorOverride: {fileID: 0}
     _hitCenter: {x: 0, y: 0, z: 0}
     _hitHalfExtents: {x: 0, y: 0, z: 0}
   - _itemKey: Ring
     _modelKey: Assets/GameResource/Prefab/InGame/HandItems/Ring.prefab
     _action: 0
+    _carryHands: 0
     _animatorOverride: {fileID: 0}
     _hitCenter: {x: 0, y: 0, z: 0}
     _hitHalfExtents: {x: 0, y: 0, z: 0}
   - _itemKey: WoodlandBow
     _modelKey: Assets/GameResource/Prefab/InGame/HandItems/WoodlandBow.prefab
     _action: 4
+    _carryHands: 1
     _animatorOverride: {fileID: 22100000, guid: bb3d6de45099c224892f27e4d9dfa915, type: 2}
     _hitCenter: {x: 0, y: 0, z: 0}
     _hitHalfExtents: {x: 0, y: 0, z: 0}

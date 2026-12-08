@@ -113,9 +113,8 @@ namespace DdaIT.Object.Character
         {
             var hand = _hand.Value;
             var phase = _pawn.CanAct ? hand.Phase : ItemAnimationPhase.None;
-            var controller = _pawn.CanAct && TableManager.TryGetHeldItem(hand.Item, out var definition)
-                ? definition.AnimatorOverride : null;
-            _pawn.ApplyHeldAction(_pawn.CanAct ? hand.Action : HeldItemAction.None, controller, phase,
+            var item = _pawn.CanAct && TableManager.TryGetHeldItem(hand.Item, out var definition) ? definition : null;
+            _pawn.ApplyHeldAction(_pawn.CanAct ? hand.Action : HeldItemAction.None, item, phase,
                 Mathf.Max(0f, (float)(ServerNow - hand.Started)));
             if (!IsServer && hand.Swinging && _pawn.CanAct)
                 _pawn.PlayReplicatedAttack(Mathf.Max(0f, (float)(ServerNow - hand.Started)));

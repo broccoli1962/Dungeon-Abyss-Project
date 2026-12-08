@@ -12,6 +12,7 @@ namespace DdaIT.Object.Management
         [SerializeField] private string _itemKey;
         [SerializeField] private string _modelKey;
         [SerializeField] private HeldItemAction _action;
+        [SerializeField] private HeldItemCarry _carryHands;
         [SerializeField] private AnimatorOverrideController _animatorOverride;
 
         [SerializeField] private Vector3 _hitCenter;
@@ -22,6 +23,7 @@ namespace DdaIT.Object.Management
         internal string ItemKey => _itemKey;
         public string ModelKey => _modelKey;
         public HeldItemAction Action => _action;
+        public HeldItemCarry CarryHands => _carryHands;
         public AnimatorOverrideController AnimatorOverride => _animatorOverride;
     }
 

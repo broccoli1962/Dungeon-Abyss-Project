@@ -16,6 +16,7 @@ namespace DdaIT.Object.Character.Player
     public class PlayerAnimationController : AnimationController
     {
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int CarryHandsHash = Animator.StringToHash("CarryHands");
         private static readonly int InputXHash = Animator.StringToHash("InputX");
         private static readonly int InputYHash = Animator.StringToHash("InputY");
         private static readonly int AimHash = Animator.StringToHash("IsAiming");
@@ -103,9 +104,11 @@ namespace DdaIT.Object.Character.Player
             _itemClips.TryGetValue(phase, out var clip) ? clip.length : 0f;
 
         /// <summary>장착 컨트롤러를 선택하고 경과 시간에 맞춰 상체 상태를 재생한다.</summary>
-        public void ApplyItemMotion(AnimatorOverrideController animatorOverride, ItemAnimationPhase phase, float elapsedSeconds)
+        public void ApplyItemMotion(AnimatorOverrideController animatorOverride, ItemAnimationPhase phase,
+            float elapsedSeconds, HeldItemCarry carryHands = HeldItemCarry.None)
         {
             SelectItemController(animatorOverride);
+            SetAnimationFloat(CarryHandsHash, (float)carryHands);
             if (_itemLayer < 0)
                 return;
 
