@@ -13,6 +13,12 @@ namespace DdaIT.Object.Character
         public Vector3 HalfExtends => _halfExtends;
         public LayerMask TargetMask => _targetMask;
 
+        internal void ConfigureLocalBox(Vector3 center, Vector3 halfExtents)
+        {
+            _origin.localPosition = center;
+            _halfExtends = halfExtents;
+        }
+
         #if UNITY_EDITOR
         private void OnDrawGizmosSelected(){
             if(_origin == null) return;

@@ -106,11 +106,22 @@ namespace DdaIT.Object.Character.Player
             }
         }
 
+        internal bool IsAttacking => _combat.IsAttacking;
+
+        internal float GetItemMotionDuration(ItemAnimationPhase phase) => _animation.GetItemMotionDuration(phase);
+
+        internal void ApplyHeldAction(HeldItemAction action, AnimatorOverrideController animatorOverride,
+            ItemAnimationPhase phase, float elapsedSeconds)
+        {
+            _combat.SetHeldAction(action, phase);
+            _animation.ApplyItemMotion(animatorOverride, phase, elapsedSeconds);
+        }
+
         /// <summary>생존 중이고 이전 공격이 끝났으면 공격을 시작한다.</summary>
         public bool TryPlayAttack() => CanAct && _combat.TryPlayAttack();
 
         /// <summary>호스트가 시작한 공격을 원격 플레이어에 반영한다.</summary>
-        public void PlayReplicatedAttack()
+        public void PlayReplicatedAttack(float elapsedSeconds)
         {
             if (!CanAct)
                 return;
@@ -120,7 +131,15 @@ namespace DdaIT.Object.Character.Player
                 _combat.CancelAttack();
                 _animation.ResetAttackLayer();
             }
-            _combat.TryPlayAttack();
+            if (_combat.TryPlayAttack())
+                _animation.SeekMeleeAttack(elapsedSeconds);
+        }
+
+        internal void EndReplicatedAttack()
+        {
+            if (!_combat.IsAttacking) return;
+            _combat.CancelAttack();
+            _animation.ResetAttackLayer();
         }
 
         /// <summary>생존 중 피격 표현을 재생한다.</summary>

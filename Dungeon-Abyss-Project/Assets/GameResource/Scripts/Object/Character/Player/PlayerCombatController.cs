@@ -16,6 +16,26 @@ namespace DdaIT.Object.Character.Player
             WeaponHit.Subscribe(OnWeaponHit).AddTo(this);
         }
 
+        private HeldItemAction _heldAction;
+        private ItemAnimationPhase _phase;
+
+        internal void SetHeldAction(HeldItemAction action, ItemAnimationPhase phase)
+        {
+            _heldAction = action;
+            _phase = phase;
+        }
+
+        /// <summary>검은 기존 베기를 시작하고 활은 완전 당김 상태에서만 발사를 승인한다.</summary>
+        protected override bool TryStartAttack()
+        {
+            return _heldAction switch
+            {
+                HeldItemAction.Melee => HasWeapon && base.TryStartAttack(),
+                HeldItemAction.Bow => _phase == ItemAnimationPhase.AimHold,
+                _ => false
+            };
+        }
+
         private void OnWeaponHit(Collider other)
         {
             if (other == null || other.transform.IsChildOf(transform))

@@ -20,6 +20,7 @@ namespace DdaIT.Object.Character
         private static readonly int AttackHash = Animator.StringToHash("Attack");
 
         public bool IsAttacking => _isAttacking;
+        protected bool HasWeapon => _weapon != null;
         public Observable<Collider> WeaponHit => _weaponHit;
 
         protected virtual void Awake()
@@ -27,9 +28,12 @@ namespace DdaIT.Object.Character
             _animator = GetComponent<Animator>();
         }
 
-        public bool TryPlayAttack(){
-            if(_isAttacking) return false;
+        /// <summary>중복 공격을 차단한 뒤 현재 공격 방식이 실행 가능한지 확인한다.</summary>
+        public bool TryPlayAttack() => !_isAttacking && TryStartAttack();
 
+        /// <summary>기본 근접 공격의 애니메이션과 타격 창을 시작한다.</summary>
+        protected virtual bool TryStartAttack()
+        {
             AttackStart();
             return true;
         }

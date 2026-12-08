@@ -35,10 +35,10 @@ namespace DdaIT.Object.UI
         }
 
         /// <summary>현재 로컬 플레이어의 인벤토리를 단축바와 가방에 연결한다.</summary>
-        public void Bind(UiPointerBlockerService pointer, LocalPlayerInventory inventory, Action discard)
+        public void Bind(UiPointerBlockerService pointer, LocalPlayerInventory inventory, Action discard, Action<int, bool> clickSlot = null)
         {
             _canvas = GetComponentInParent<Canvas>()?.rootCanvas;
-            Presenter.Bind(pointer, inventory, discard);
+            Presenter.Bind(pointer, inventory, discard, clickSlot);
         }
 
         public void RenderQuickSlotSelection(int index)

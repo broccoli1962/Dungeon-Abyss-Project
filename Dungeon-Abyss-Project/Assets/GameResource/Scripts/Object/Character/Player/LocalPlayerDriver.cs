@@ -1,6 +1,4 @@
 using DdaIT.Object.Session;
-using DdaIT.Object.Management;
-using DdaIT.AddressableKey;
 using DdaIT.Object.Common;
 using DdaIT.Util.Input;
 using R3;
@@ -17,7 +15,24 @@ namespace DdaIT.Object.Character.Player
         [SerializeField, Min(0f)] private float _interactionRadius = 1.5f;
 
         private System.IDisposable _quickSlotSubscription;
+        private PlayerNetwork _network;
         private bool _hasInputAuthority;
+        internal bool WorldAimHeld => _input.WorldAimHeld;
+        internal void BindInventoryNetwork(PlayerNetwork network) => _network = network;
+
+        internal void ClickInventorySlot(int index, bool rightClick) =>
+            _network?.RequestInventoryClickRpc(index, rightClick);
+
+        internal void PickUp(ItemBox box)
+        {
+            if (_network != null && box.IsSpawned)
+                _network.RequestPickUpRpc(box.NetworkObject);
+        }
+
+        internal bool CanReach(ItemBox box, Vector3 position) =>
+            box.TryGetComponent<Collider>(out var collider) &&
+            (collider.ClosestPoint(position) - position).sqrMagnitude <= _interactionRadius * _interactionRadius;
+
         private bool _gameplayInputEnabled = true;
         private readonly Subject<Unit> _inventoryRequested = new();
         private readonly ReactiveProperty<int> _selectedQuickSlot = new();
@@ -45,20 +60,8 @@ namespace DdaIT.Object.Character.Player
         /// <summary>플레이어 앞에 커서 스택이 담긴 상자를 떨어뜨린다.</summary>
         public void DropHeldStack()
         {
-            var held = Inventory.HeldStack;
-            if (!InputEnabled || !_pawn.CanAct || held.Count == 0)
-                return;
-
-            var prefab = ResourceManager.LoadComponent<ItemBox>(AddressableKeys.InGame.Get<ItemBox>());
-            if (prefab == null)
-                return;
-
-            var pose = _pawn.ReadPose();
-            var facing = Quaternion.Euler(0f, pose.Yaw, 0f);
-            var position = pose.Position + facing * Vector3.forward + Vector3.up * 0.5f;
-            var box = Instantiate(prefab, position, facing);
-            box.Initialize(held.ItemId, held.Count);
-            Inventory.DiscardHeldStack();
+            if (InputEnabled && _pawn.CanAct)
+                _network?.RequestDropRpc();
         }
 
         /// <summary>소유자의 입력을 한 번 소비하고 서버에 전송할 명령을 구성한다.</summary>
@@ -150,15 +153,8 @@ namespace DdaIT.Object.Character.Player
 
         private void AddTestItems()
         {
-            const int appleId = 1004;
-            const int trainingSwordId = 1003;
-            if (!_pawn.CanAct)
-                return;
-
-            if (TableManager.TryGetItem(appleId, out var apple))
-                Inventory.TryAdd(apple);
-            if (TableManager.TryGetItem(trainingSwordId, out var sword))
-                Inventory.TryAdd(sword);
+            if (_pawn.CanAct)
+                _network?.RequestTestItemsRpc();
         }
 
         private void OnDisable()

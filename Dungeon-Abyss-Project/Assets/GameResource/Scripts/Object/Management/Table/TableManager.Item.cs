@@ -6,6 +6,8 @@ namespace DdaIT.Object.Management
 {
     public partial class TableManager
     {
+        public const int TestBowId = 9901;
+        private readonly Dictionary<string, HeldItemDefinition> _heldItems = new();
         private readonly Dictionary<int, ItemData> _itemsById = new();
         private readonly Dictionary<string, Sprite> _itemIcons = new();
 
@@ -25,7 +27,20 @@ namespace DdaIT.Object.Management
                 else
                     _itemIcons.Add(row.iconKey, icon);
             }
+            _heldItems.Clear();
+            var heldItems = Resources.Load<HeldItemTable>("HeldItemTable");
+            if (heldItems != null)
+                heldItems.Index(_heldItems, _itemsById);
+            else
+                Debug.LogError("[TableManager] Resources에 HeldItemTable이 없습니다.");
             destroyCancellationToken.Register(ClearItemIcons);
+        }
+
+        /// <summary>아이템 테이블 키에 대응하는 장착 설정을 모델 로드 전에 조회한다.</summary>
+        public static bool TryGetHeldItem(int id, out HeldItemDefinition definition)
+        {
+            definition = null;
+            return id > 0 && TryGetItem(id, out var item) && Instance._heldItems.TryGetValue(item.key, out definition);
         }
 
         private void ClearItemIcons()

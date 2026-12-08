@@ -14,14 +14,16 @@ namespace DdaIT.Object.UI
         private LocalPlayerInventory _inventory;
         private IDisposable _inventorySubscription;
         private Action _dropHeldStack;
+        private Action<int, bool> _clickSlot;
 
         /// <summary>기존 구독을 해제하고 현재 플레이어의 슬롯과 포인터를 연결한다.</summary>
         public void Bind(UiPointerBlockerService service, LocalPlayerInventory inventory = null,
-            Action dropHeldStack = null)
+            Action dropHeldStack = null, Action<int, bool> clickSlot = null)
         {
             _inventorySubscription?.Dispose();
             _inventory = inventory;
             _dropHeldStack = dropHeldStack;
+            _clickSlot = clickSlot;
             _inventorySubscription = inventory?.Changed.Subscribe(_ => Refresh());
             Refresh();
 
@@ -48,6 +50,7 @@ namespace DdaIT.Object.UI
             _inventorySubscription = null;
             _inventory = null;
             _dropHeldStack = null;
+            _clickSlot = null;
             _uiPointerService?.Unregister(View);
             _uiPointerService = null;
 
@@ -85,18 +88,7 @@ namespace DdaIT.Object.UI
         /// <summary>현재 커서 스택의 최대 수량에 맞춰 슬롯 클릭을 처리한다.</summary>
         public void ClickSlot(int index, bool rightClick)
         {
-            if (_inventory == null)
-                return;
-
-            var held = _inventory.HeldStack;
-            int limit = 0;
-            if (held.Count > 0)
-            {
-                if (!TableManager.TryGetItem(held.ItemId, out var item))
-                    return;
-                limit = item.maxStack;
-            }
-            _inventory.TryClickSlot(index, rightClick, limit);
+            _clickSlot?.Invoke(index, rightClick);
         }
 
         public void NotifyChanged()

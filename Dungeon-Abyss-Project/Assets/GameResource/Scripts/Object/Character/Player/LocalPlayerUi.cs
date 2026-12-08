@@ -23,7 +23,7 @@ namespace DdaIT.Object.Character.Player
             _driver = driver;
             _inventory = inventory;
             driver.BindUiPointerService(pointer);
-            inventory.Bind(pointer, driver.Inventory, driver.DropHeldStack);
+            inventory.Bind(pointer, driver.Inventory, driver.DropHeldStack, driver.ClickInventorySlot);
             inventory.BagClosed += RestoreCursor;
             driver.InventoryRequested.Subscribe(_ => ToggleInventory()).AddTo(_subscriptions);
             UIManager.OnBackEmpty.Subscribe(_ => CloseInventory()).AddTo(_subscriptions);

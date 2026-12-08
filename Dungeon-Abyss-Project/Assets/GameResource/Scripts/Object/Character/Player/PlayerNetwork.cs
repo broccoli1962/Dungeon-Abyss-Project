@@ -9,15 +9,13 @@ using UnityEngine.Serialization;
 
 namespace DdaIT.Object.Character
 {
-    public class PlayerNetwork : NetworkBehaviour
+    public partial class PlayerNetwork : NetworkBehaviour
     {
         [FormerlySerializedAs("_actor")]
         [SerializeField] private PlayerPawn _pawn;
         [SerializeField] private LocalPlayerDriver _driver;
         [SerializeField] private PlayerHandItems _handItems;
 
-        private readonly NetworkVariable<int> _handItemId = new();
-        private IDisposable _handSelection;
         private readonly NetworkVariable<byte> _slot = new();
         private readonly NetworkVariable<PlayerPose> _pose = new();
         private readonly NetworkVariable<PlayerVital> _vitals = new(
@@ -55,10 +53,10 @@ namespace DdaIT.Object.Character
             _slot.OnValueChanged += OnSlotChanged;
             _vitals.OnValueChanged += OnVitalsChanged;
             _lifeState.OnValueChanged += OnLifeStateChanged;
-            _handItemId.OnValueChanged += OnHandItemChanged;
-            _handItems.Show(_handItemId.Value);
             _pawn.SetSlot(Slot);
             _pawn.ApplyLifeState(_lifeState.Value);
+            SpawnInventory();
+            SpawnEquipment();
             _attackSub = _driver.AttackRequested.Subscribe(_ => RequestAttack());
             RefreshInputAuthority();
         }
@@ -69,10 +67,8 @@ namespace DdaIT.Object.Character
             _slot.OnValueChanged -= OnSlotChanged;
             _vitals.OnValueChanged -= OnVitalsChanged;
             _lifeState.OnValueChanged -= OnLifeStateChanged;
-            _handItemId.OnValueChanged -= OnHandItemChanged;
-            _handSelection?.Dispose();
-            _handSelection = null;
-            _handItems.Show(0);
+            DespawnEquipment();
+            DespawnInventory();
             _hasCommand = false;
             _attackSub?.Dispose();
             _attackSub = null;
@@ -82,7 +78,11 @@ namespace DdaIT.Object.Character
         }
 
         /// <summary>소유권 획득을 입력 권한에 반영한다.</summary>
-        public override void OnGainedOwnership() => RefreshInputAuthority();
+        public override void OnGainedOwnership()
+        {
+            RefreshInventoryOwner();
+            RefreshInputAuthority();
+        }
 
         /// <summary>소유권 상실을 입력 권한에 반영한다.</summary>
         public override void OnLostOwnership() => RefreshInputAuthority();
@@ -98,23 +98,16 @@ namespace DdaIT.Object.Character
                 return;
             }
 
-            _handSelection ??= _driver.SelectedQuickSlot
-                .Select(_ => Unit.Default)
-                .Merge(_driver.Inventory.Changed)
-                .Select(_ => _driver.SelectedItemId)
-                .DistinctUntilChanged()
-                .Subscribe(id => RequestHandItemRpc(id));
+            _handSelection ??= _driver.SelectedQuickSlot.Subscribe(index => RequestHandItemRpc(index));
         }
-
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void RequestHandItemRpc(int itemId) => _handItemId.Value = _handItems.ResolveItemId(itemId);
-
-        private void OnHandItemChanged(int previous, int current) => _handItems.Show(current);
 
         private void FixedUpdate()
         {
             if (!IsSpawned)
                 return;
+
+            if (IsServer && _pawn.CanAct) AdvanceEquipment();
+            UpdateBowPose();
 
             if (IsOwner && _pawn.CanAct)
                 SubmitCommandRpc(_driver.Tick(Time.fixedDeltaTime));
@@ -144,6 +137,9 @@ namespace DdaIT.Object.Character
                 _hasCommand = false;
 
             _pawn.ApplyLifeState(newValue);
+            if (IsServer && newValue != LifeState.Alive)
+                ResetEquipmentAction();
+            PresentEquipment();
             _driver.RefreshInputState();
         }
 
@@ -201,19 +197,6 @@ namespace DdaIT.Object.Character
             };
         }
 
-        private void RequestAttack()
-        {
-            if (IsSpawned && IsOwner && _pawn.CanAct && _driver.InputEnabled)
-                RequestAttackRpc();
-        }
-
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void RequestAttackRpc()
-        {
-            if (_simulation != null && _simulation.CanPlayerAct(Slot) && _pawn.TryPlayAttack())
-                AttackApproveRpc();
-        }
-
         private void OnDamage(DamageApplied damage)
         {
             if (!IsServer || !IsSpawned || damage.TargetKind != (int)HitTargetKind.Player || damage.TargetId != _slot.Value)
@@ -230,13 +213,11 @@ namespace DdaIT.Object.Character
             if (_lifeState.Value != LifeState.Alive)
                 return;
 
+            UpdateAim(command.Aim);
             command.SlotId = Slot;
             _pending = command;
             _hasCommand = true;
         }
-
-        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
-        private void AttackApproveRpc() => _pawn.PlayReplicatedAttack();
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void PlayHitRpc() => _pawn.PlayHit();

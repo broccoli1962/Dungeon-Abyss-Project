@@ -5,8 +5,10 @@ namespace DdaIT.Object.Character.Player
 {
     public sealed class LocalPlayerInventory : IDisposable
     {
-        // 인벤토리 팝업에 표시되는 15개 슬롯.
-        private readonly (int ItemId, int Count)[] _slots = new (int, int)[20];
+        internal const int SlotCount = 20;
+
+        // 퀵슬롯 5칸과 가방 15칸.
+        private readonly (int ItemId, int Count)[] _slots = new (int, int)[SlotCount];
 
         private readonly Subject<Unit> _changed = new();
         public Observable<Unit> Changed => _changed;
@@ -77,6 +79,22 @@ namespace DdaIT.Object.Character.Player
             if (added > 0)
                 _changed.OnNext(Unit.Default);
             return added;
+        }
+
+        internal bool TryConsumeOne(int index, int expectedId)
+        {
+            if (!TryGetSlot(index, out int id, out int count) || id != expectedId) return false;
+            _slots[index] = count == 1 ? default : (id, count - 1);
+            _changed.OnNext(Unit.Default);
+            return true;
+        }
+
+        internal void ApplySnapshot(UnityEngine.Vector2Int[] stacks)
+        {
+            for (int i = 0; i < SlotCount; i++)
+                _slots[i] = (stacks[i].x, stacks[i].y);
+            HeldStack = (stacks[SlotCount].x, stacks[SlotCount].y);
+            _changed.OnNext(Unit.Default);
         }
 
         public (int ItemId, int Count) HeldStack { get; private set; }
