@@ -109,7 +109,7 @@ namespace DdaIT.Object.Character.Player
             if (_itemLayer < 0)
                 return;
 
-            if (phase == ItemAnimationPhase.None || !_itemClips.TryGetValue(phase, out var clip) || clip.length <= 0f)
+            if (phase == ItemAnimationPhase.None || !_itemClips.TryGetValue(phase, out var clip) || clip.empty || clip.length <= 0f)
             {
                 _animator.SetLayerWeight(_itemLayer, 0f);
                 return;
