@@ -215,26 +215,26 @@ BlendTree:
     m_DirectBlendParameter: CarryHands
     m_Mirror: 0
   - serializedVersion: 2
-    m_Motion: {fileID: 7400000, guid: 1c3660ef1cd704943926435b4045be2c, type: 2}
+    m_Motion: {fileID: 7400000, guid: 7de4bd9c637973d46be653383a662c00, type: 2}
     m_Threshold: 1
     m_Position: {x: 0, y: 0}
-    m_TimeScale: 0.6666667
+    m_TimeScale: 1
     m_CycleOffset: 0
     m_DirectBlendParameter: CarryHands
     m_Mirror: 0
   - serializedVersion: 2
-    m_Motion: {fileID: 7400000, guid: 627dbc82b6738c646bedfb4fc79512a9, type: 2}
+    m_Motion: {fileID: 7400000, guid: d67e3e1ed4dbfe842b9c7a3799d14644, type: 2}
     m_Threshold: 2
     m_Position: {x: 0, y: 0}
-    m_TimeScale: 0.6666667
+    m_TimeScale: 1
     m_CycleOffset: 0
     m_DirectBlendParameter: CarryHands
     m_Mirror: 0
   - serializedVersion: 2
-    m_Motion: {fileID: 7400000, guid: 66b3cb4a255a3f140b8e4771b1643a0b, type: 2}
+    m_Motion: {fileID: 7400000, guid: 87fd881b3da46bc49be8f8905b152649, type: 2}
     m_Threshold: 3
     m_Position: {x: 0, y: 0}
-    m_TimeScale: 0.6666667
+    m_TimeScale: 1
     m_CycleOffset: 0
     m_DirectBlendParameter: CarryHands
     m_Mirror: 0
