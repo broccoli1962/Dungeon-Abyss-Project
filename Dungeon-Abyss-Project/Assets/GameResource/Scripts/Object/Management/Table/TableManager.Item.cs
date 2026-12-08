@@ -25,12 +25,6 @@ namespace DdaIT.Object.Management
                 else
                     _itemIcons.Add(row.iconKey, icon);
             }
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            const int bowId = DdaIT.Object.Character.Player.PlayerHandItems.BowId;
-            var bow = new ItemData();
-            bow.SetData(new List<string> { bowId.ToString(), "TestBow", "테스트 활", "Equipment", "1", "" });
-            _itemsById.TryAdd(bowId, bow);
-#endif
             destroyCancellationToken.Register(ClearItemIcons);
         }
 

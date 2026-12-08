@@ -25,7 +25,6 @@ namespace DdaIT.Object.Character.Player
         private bool _hasHitAuthority;
         public SlotId Slot => new SlotId(_slotValue);
         public LifeState CurrentLifeState { get; private set; } = LifeState.Absent;
-        internal bool IsAttacking => _combat.IsAttacking;
         public bool CanAct => CurrentLifeState == LifeState.Alive;
 
         /// <summary>입력 스냅샷을 이동과 표현에 반영한다.</summary>

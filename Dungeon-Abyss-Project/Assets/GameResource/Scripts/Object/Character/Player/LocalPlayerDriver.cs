@@ -24,7 +24,6 @@ namespace DdaIT.Object.Character.Player
         public ReadOnlyReactiveProperty<int> SelectedQuickSlot => _selectedQuickSlot;
 
         public const int QuickSlotCount = 5;
-        public bool WorldAimHeld => _input.WorldAimHeld;
         public bool InputEnabled => _input.IsListening;
         public Observable<bool> InputEnabledChanged => _input.ListeningChanged;
         public Observable<Unit> AttackRequested => _input.AttackRequested;
@@ -149,14 +148,17 @@ namespace DdaIT.Object.Character.Player
             RefreshInputState();
         }
 
-        private static readonly int[] TestItemIds = { PlayerHandItems.BowId, 1001, 1004, 1003 };
-
         private void AddTestItems()
         {
-            if (!_pawn.CanAct) return;
-            foreach (int id in TestItemIds)
-                if (TableManager.TryGetItem(id, out var item))
-                    Inventory.TryAdd(item);
+            const int appleId = 1004;
+            const int trainingSwordId = 1003;
+            if (!_pawn.CanAct)
+                return;
+
+            if (TableManager.TryGetItem(appleId, out var apple))
+                Inventory.TryAdd(apple);
+            if (TableManager.TryGetItem(trainingSwordId, out var sword))
+                Inventory.TryAdd(sword);
         }
 
         private void OnDisable()
