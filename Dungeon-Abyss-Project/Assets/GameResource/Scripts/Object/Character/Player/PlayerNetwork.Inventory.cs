@@ -74,15 +74,15 @@ namespace DdaIT.Object.Character
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         internal void RequestTestItemsRpc()
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (!CanEditInventory) return;
+#if DEBUG
+            if (!Debug.isDebugBuild || !CanEditInventory) return;
             foreach (int id in TestItems)
                 if (TableManager.TryGetItem(id, out var item))
                     _driver.Inventory.TryAdd(item);
 #endif
         }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
         private static readonly int[] TestItems = { 9901, 1001, 1004, 1003 };
 #endif
 

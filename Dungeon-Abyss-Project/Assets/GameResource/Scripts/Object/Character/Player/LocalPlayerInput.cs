@@ -72,9 +72,8 @@ namespace DdaIT.Object.Character.Player
             player.Aim.canceled += OnAimCanceled;
 
             player.Interact.started += OnInteract;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            player.AddTestItem.performed += OnAddTestItem;
-#endif
+            if (Debug.isDebugBuild)
+                player.AddTestItem.performed += OnAddTestItem;
             _actions.UI.Inventory.started += OnInventory;
         }
 
@@ -267,9 +266,8 @@ namespace DdaIT.Object.Character.Player
                 player.Aim.canceled -= OnAimCanceled;
 
                 player.Interact.started -= OnInteract;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                player.AddTestItem.performed -= OnAddTestItem;
-#endif
+                if (Debug.isDebugBuild)
+                    player.AddTestItem.performed -= OnAddTestItem;
                 _actions.UI.Inventory.started -= OnInventory;
 
                 _actions.Dispose();

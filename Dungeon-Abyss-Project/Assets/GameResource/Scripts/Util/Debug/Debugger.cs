@@ -9,14 +9,14 @@ namespace DdaIT.Util.Debug
     {
         #region CONSTANT FIELD API
 
-#if DEVELOPMENT_BUILD
+#if DEBUG
 
         private const string LogFileName = "/Build.log";
 
 #endif
 
         private const string UnityEditor = "UNITY_EDITOR";
-        private const string DevelopmentBuild = "DEVELOPMENT_BUILD";
+        private const string DebugBuild = "DEBUG";
 
         #endregion
 
@@ -64,14 +64,21 @@ namespace DdaIT.Util.Debug
             return log;
         }
 
-#elif DEVELOPMENT_BUILD
+#elif DEBUG
 
         private static string Build(string className, string methodName)
         {
             return $"PROGRESS|{className}|{methodName}()";
         }
 
-        private static string Build(LogType type, string className, string methodName, string message)
+        private static void WriteBuildLog(string line)
+        {
+            if (!UnityEngine.Debug.isDebugBuild) return;
+            using var writer = new StreamWriter(UnityEngine.Application.persistentDataPath + LogFileName, true);
+            writer.WriteLine(line);
+        }
+
+        private static string Build(LogType type, string message, string className, string methodName)
         {
             return $"{type.GetName()}|{className}|{methodName}()|{message}";
         }
@@ -83,7 +90,7 @@ namespace DdaIT.Util.Debug
         /// </summary>
         /// <param name="methodName"> Name of the method, property, or event from which the call originated </param>
         /// <param name="filePath"> Full path of the file which the call originated </param>
-        [Conditional(UnityEditor), Conditional(DevelopmentBuild)]
+        [Conditional(UnityEditor), Conditional(DebugBuild)]
         public static void LogProgress([CallerMemberName] string methodName = "", [CallerFilePath] string filePath = "")
         {
             var className = Path.GetFileNameWithoutExtension(filePath);
@@ -93,12 +100,9 @@ namespace DdaIT.Util.Debug
             UnityEngine.Debug.Log(Build(className, methodName));
 
 
-#elif DEVELOPMENT_BUILD
+#elif DEBUG
 
-            using (var writer = new StreamWriter(UnityEngine.Application.persistentDataPath + LogFileName, true))
-            {
-                writer.WriteLine(Build(className, methodName));
-            }
+            WriteBuildLog(Build(className, methodName));
 
 #endif
         }
@@ -109,7 +113,7 @@ namespace DdaIT.Util.Debug
         /// <param name="message"> Additional explanation of progress </param>
         /// <param name="methodName"> Name of the method, property, or event from which the call originated </param>
         /// <param name="filePath"> Full path of the file which the call originated </param>
-        [Conditional(UnityEditor), Conditional(DevelopmentBuild)]
+        [Conditional(UnityEditor), Conditional(DebugBuild)]
         public static void LogAsAdministrator(string message, [CallerMemberName] string methodName = "", [CallerFilePath] string filePath = "")
         {
             var className = Path.GetFileNameWithoutExtension(filePath);
@@ -118,12 +122,9 @@ namespace DdaIT.Util.Debug
 
             UnityEngine.Debug.LogWarning(Build(LogType.Administrator, message, className, methodName));
 
-#elif DEVELOPMENT_BUILD
+#elif DEBUG
 
-            using (var writer = new StreamWriter(UnityEngine.Application.persistentDataPath + LogFileName, true))
-            {
-                writer.WriteLine(Build(LogType.Administrator, message, className, methodName));
-            }
+            WriteBuildLog(Build(LogType.Administrator, message, className, methodName));
 
 #endif
         }
@@ -134,7 +135,7 @@ namespace DdaIT.Util.Debug
         /// <param name="message"> Additional explanation of progress </param>
         /// <param name="methodName"> Name of the method, property, or event from which the call originated </param>
         /// <param name="filePath"> Full path of the file which the call originated </param>
-        [Conditional(UnityEditor), Conditional(DevelopmentBuild)]
+        [Conditional(UnityEditor), Conditional(DebugBuild)]
         public static void LogMessage(string message, [CallerMemberName] string methodName = "", [CallerFilePath] string filePath = "")
         {
             var className = Path.GetFileNameWithoutExtension(filePath);
@@ -143,12 +144,9 @@ namespace DdaIT.Util.Debug
 
             UnityEngine.Debug.Log(Build(LogType.Message, message, className, methodName));
 
-#elif DEVELOPMENT_BUILD
+#elif DEBUG
 
-            using (var writer = new StreamWriter(UnityEngine.Application.persistentDataPath + LogFileName, true))
-            {
-                writer.WriteLine(Build(LogType.Message, message, className, methodName));
-            }
+            WriteBuildLog(Build(LogType.Message, message, className, methodName));
 
 #endif
         }
@@ -159,7 +157,7 @@ namespace DdaIT.Util.Debug
         /// <param name="message"> Additional explanation of progress </param>
         /// <param name="methodName"> Name of the method, property, or event from which the call originated </param>
         /// <param name="filePath"> Full path of the file which the call originated </param>
-        [Conditional(UnityEditor), Conditional(DevelopmentBuild)]
+        [Conditional(UnityEditor), Conditional(DebugBuild)]
         public static void LogError(string message, [CallerMemberName] string methodName = "", [CallerFilePath] string filePath = "")
         {
             var className = Path.GetFileNameWithoutExtension(filePath);
@@ -168,12 +166,9 @@ namespace DdaIT.Util.Debug
 
             UnityEngine.Debug.LogError(Build(LogType.Error, message, className, methodName));
 
-#elif DEVELOPMENT_BUILD
+#elif DEBUG
 
-            using (var writer = new StreamWriter(UnityEngine.Application.persistentDataPath + LogFileName, true))
-            {
-                writer.WriteLine(Build(LogType.Error, message, className, methodName));
-            }
+            WriteBuildLog(Build(LogType.Error, message, className, methodName));
 
 #endif
         }
@@ -184,7 +179,7 @@ namespace DdaIT.Util.Debug
         /// <param name="message"> Additional explanation of progress </param>
         /// <param name="methodName"> Name of the method, property, or event from which the call originated </param>
         /// <param name="filePath"> Full path of the file which the call originated </param>
-        [Conditional(UnityEditor), Conditional(DevelopmentBuild)]
+        [Conditional(UnityEditor), Conditional(DebugBuild)]
         public static void LogSuccess(string message, [CallerMemberName] string methodName = "", [CallerFilePath] string filePath = "")
         {
             var className = Path.GetFileNameWithoutExtension(filePath);
@@ -193,12 +188,9 @@ namespace DdaIT.Util.Debug
 
             UnityEngine.Debug.Log(Build(LogType.Success, message, className, methodName));
 
-#elif DEVELOPMENT_BUILD
+#elif DEBUG
 
-            using (var writer = new StreamWriter(UnityEngine.Application.persistentDataPath + LogFileName, true))
-            {
-                writer.WriteLine(Build(LogType.Success, message, className, methodName));
-            }
+            WriteBuildLog(Build(LogType.Success, message, className, methodName));
 
 #endif
         }
