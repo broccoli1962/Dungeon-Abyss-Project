@@ -22,7 +22,7 @@ namespace DdaIT.Object.Management
     /// 부트스트랩과 씬 전환을 하나의 선형 흐름으로 묶는다.
     /// - Run: 앱 시작 1회. BootCurtain → SplashPanel → GameManager 코어 초기화 → 첫 씬 Context 진입.
     /// - LoadSceneAsync: 씬 전환. LoadingPanel 커튼을 직접 들고 페이드/진행률을 구동하며,
-    ///   allowSceneActivation 게이트로 씬 활성화 전 대상 씬의 PreloadAsync 를 병렬로 끝낸다.
+    ///   대상 씬의 PreloadAsync 가 끝난 후 씬 로드를 시작한다.
     /// 커튼(Splash/Loading) 연출의 주인은 AppFlow 다. UIManager 는 타입을 모르는 UI 스위치로만 쓰인다.
     /// </summary>
     public static class AppFlow
@@ -124,16 +124,15 @@ namespace DdaIT.Object.Management
 
                 var nextContext = SceneContexts.Create(next);
 
-                var op = SceneManager.LoadSceneAsync(next.ToString());
-                op.allowSceneActivation = false;
+                // 씬 활성화를 보류하면 뒤에 대기 중인 Addressables 로드도 멈출 수 있다.
+                if (nextContext != null)
+                    await nextContext.PreloadAsync();
 
-                var progress = new LoadProgress();
-                await UniTask.WhenAll(
-                    WaitSceneLoadedAsync(op, loading, progress),
-                    PreloadNextAsync(nextContext, loading, progress));
-
-                op.allowSceneActivation = true;
-                await op.ToUniTask();
+                loading.SetProgress(PreloadWeight);
+                var progress = Progress.Create<float>(value =>
+                    loading.SetProgress(PreloadWeight + SceneLoadWeight * value));
+                await SceneManager.LoadSceneAsync(next.ToString()).ToUniTask(progress: progress);
+                loading.SetProgress(PreloadWeight + SceneLoadWeight);
 
                 _current = nextContext;
                 if (_current != null)
@@ -155,40 +154,6 @@ namespace DdaIT.Object.Management
             
             var prefab = await ResourceManager.LoadComponentAsync<NetworkManager>(AddressableKeys.Network.Get<NetworkManager>());
             UnityEngine.Object.Instantiate(prefab);
-        }
-
-        /// <summary>씬 로드 0.6 + 대상 씬 프리로드 0.3 의 합산 진행률. 나머지 0.1 은 EnterAsync 완료 시 한 번에 채운다.</summary>
-        private sealed class LoadProgress
-        {
-            public float Scene;
-            public float Preload;
-            public float Total => Scene + Preload;
-        }
-
-        /// <summary>
-        /// allowSceneActivation = false 인 동안 op.progress 는 0.9 에서 멈춘다.
-        /// 여기서 폴링해 0.9 도달을 감지하지 않으면 이후의 activation 대기가 데드락된다.
-        /// </summary>
-        private static async UniTask WaitSceneLoadedAsync(AsyncOperation op, LoadingPanel loading, LoadProgress progress)
-        {
-            while (op.progress < 0.9f)
-            {
-                progress.Scene = op.progress / 0.9f * SceneLoadWeight;
-                loading.SetProgress(progress.Total);
-                await UniTask.Yield();
-            }
-
-            progress.Scene = SceneLoadWeight;
-            loading.SetProgress(progress.Total);
-        }
-
-        private static async UniTask PreloadNextAsync(SceneContext context, LoadingPanel loading, LoadProgress progress)
-        {
-            if (context != null)
-                await context.PreloadAsync();
-
-            progress.Preload = PreloadWeight;
-            loading.SetProgress(progress.Total);
         }
 
         private static SceneId? CurrentSceneId()

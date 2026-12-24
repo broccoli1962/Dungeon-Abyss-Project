@@ -18,7 +18,7 @@ MonoBehaviour:
     _displayName: "\uC18C\uD615 \uD68C\uBCF5 \uBB3C\uC57D"
     _category: Consumable
     _maxStack: 5
-    _iconKey: 
+    _iconKey: potion
   - _id: 1002
     _key: IronScrap
     _displayName: "\uACE0\uCCA0 \uC870\uAC01"
@@ -43,3 +43,9 @@ MonoBehaviour:
     _category: Equipment
     _maxStack: 1
     _iconKey: rings
+  - _id: 9901
+    _key: WoodlandBow
+    _displayName: "\uBAA9\uC81C \uD65C"
+    _category: Equipment
+    _maxStack: 1
+    _iconKey: bow

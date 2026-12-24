@@ -12,7 +12,8 @@
     "SmallPotion",
     "소형 회복 물약",
     "Consumable",
-    "5"
+    "5",
+    "potion"
   ],
   [
     "1002",
@@ -44,5 +45,13 @@
     "Equipment",
     "1",
     "rings"
+  ],
+  [
+    "9901",
+    "WoodlandBow",
+    "목제 활",
+    "Equipment",
+    "1",
+    "bow"
   ]
 ]

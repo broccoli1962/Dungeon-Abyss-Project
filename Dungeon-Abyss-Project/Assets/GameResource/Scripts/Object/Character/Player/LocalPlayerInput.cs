@@ -41,6 +41,9 @@ namespace DdaIT.Object.Character.Player
 
         private int _pointerSuppressedFrame = -1;
 
+        internal bool WorldAimHeld => CanProcessInput && !IsWorldPointerBlocked() &&
+            _aimStartedInWorld && _actions.Player.Aim.IsPressed();
+
         public bool IsListening { get; private set; }
         public Observable<bool> ListeningChanged => _listeningChanged;
         public event Action TestItemRequested;
@@ -69,9 +72,8 @@ namespace DdaIT.Object.Character.Player
             player.Aim.canceled += OnAimCanceled;
 
             player.Interact.started += OnInteract;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            player.AddTestItem.performed += OnAddTestItem;
-#endif
+            if (Debug.isDebugBuild)
+                player.AddTestItem.performed += OnAddTestItem;
             _actions.UI.Inventory.started += OnInventory;
         }
 
@@ -120,7 +122,6 @@ namespace DdaIT.Object.Character.Player
             }
 
             var player = _actions.Player;
-            bool blockPointer = IsWorldPointerBlocked();
 
             var snap = new LocalInputSnapShot
             {
@@ -128,9 +129,7 @@ namespace DdaIT.Object.Character.Player
                 LookScreen = player.Look.ReadValue<Vector2>(),
                 Sprint = player.Sprint.IsPressed(),
 
-                Aim = !blockPointer &&
-                    _aimStartedInWorld &&
-                    player.Aim.IsPressed(),
+                Aim = WorldAimHeld,
 
                 InteractPressed = _interactQueued,
                 InventoryPressed = _inventoryQueued,
@@ -164,8 +163,7 @@ namespace DdaIT.Object.Character.Player
 
             _leftOwnedByUi = blocked;
 
-            if (!blocked && !_inventoryQueued && !_actions.UI.Inventory.IsPressed() &&
-                _aimStartedInWorld && _actions.Player.Aim.IsPressed())
+            if (!blocked && !_inventoryQueued && !_actions.UI.Inventory.IsPressed())
                 _attackRequested.OnNext(Unit.Default);
         }
 
@@ -268,9 +266,8 @@ namespace DdaIT.Object.Character.Player
                 player.Aim.canceled -= OnAimCanceled;
 
                 player.Interact.started -= OnInteract;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                player.AddTestItem.performed -= OnAddTestItem;
-#endif
+                if (Debug.isDebugBuild)
+                    player.AddTestItem.performed -= OnAddTestItem;
                 _actions.UI.Inventory.started -= OnInventory;
 
                 _actions.Dispose();

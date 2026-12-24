@@ -189,6 +189,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2235088058117750579}
+  - component: {fileID: 5195093583846359106}
   m_Layer: 0
   m_Name: SmallPotion
   m_TagString: Untagged
@@ -212,8 +213,32 @@ Transform:
   - {fileID: 3431707407500122003}
   - {fileID: 5889366565399659015}
   - {fileID: 9044850629776464118}
+  - {fileID: 5527997609925000589}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5195093583846359106
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4407050808257051256}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1d93ef5c48bf4f4a9aa56a83d8ecf51, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DdaIT.Object.Character.Player.HeldItemView
+  _grip: {fileID: 5527997609925000589}
+  _leftHand: 0
+  _action: 3
+  _carryHands: 2
+  _animatorOverride: {fileID: 0}
+  _throwPrefab: {fileID: 8053404455983203410, guid: 03b23d56dd642754191b86e4ab1bf939, type: 3}
+  _throwSpeed: 8
+  _throwLift: 3
+  _throwGravity: 9.81
+  _hitCenter: {x: 0, y: 0, z: 0}
+  _hitHalfExtents: {x: 0, y: 0, z: 0}
 --- !u!1 &5434620203883594983
 GameObject:
   m_ObjectHideFlags: 0
@@ -304,3 +329,34 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &9214339543494429371
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5527997609925000589}
+  m_Layer: 0
+  m_Name: Grip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5527997609925000589
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9214339543494429371}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.033, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2235088058117750579}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

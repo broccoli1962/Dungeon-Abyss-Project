@@ -47,7 +47,7 @@ namespace DdaIT.Util.Management
                 }
 
                 // Search for all existing singleton instance.
-                var instances = FindObjectsByType<T>(FindObjectsSortMode.None);
+                var instances = FindObjectsByType<T>();
 
                 var length = instances.Length;
                 if (0 < length)

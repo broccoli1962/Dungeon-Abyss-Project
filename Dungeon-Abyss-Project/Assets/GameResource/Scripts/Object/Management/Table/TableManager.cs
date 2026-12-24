@@ -11,8 +11,7 @@ namespace DdaIT.Object.Management
 
         public static bool IsInitialized => Instance != null && Instance._isInitialized;
 
-        /// <summary>GSSL에서 생성한 아이템과 몬스터 테이블을 로드한다.</summary>
-        public static void Init() => Instance.Init_Internal();
+        #region Internal Methods
 
         private void Init_Internal()
         {
@@ -26,9 +25,18 @@ namespace DdaIT.Object.Management
                 return;
             }
 
-            CreateItemDict();
-            CreateMonsterDict();
+            CreateItemDict_Internal();
+            CreateMonsterDict_Internal();
             _isInitialized = true;
         }
+
+        #endregion
+
+        #region Static Public Methods
+
+        /// <summary>GSSL에서 생성한 아이템과 몬스터 테이블을 로드한다.</summary>
+        public static void Init() => Instance.Init_Internal();
+
+        #endregion
     }
 }
