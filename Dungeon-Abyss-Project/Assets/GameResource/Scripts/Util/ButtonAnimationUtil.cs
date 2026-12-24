@@ -14,7 +14,7 @@ namespace DdaIT.Util
 {
     public static class ButtonAnimationUtil
     {
-        private static readonly Dictionary<int, CancellationTokenSource> _ctsDictionary = new();
+        private static readonly Dictionary<EntityId, CancellationTokenSource> _ctsDictionary = new();
 
 #if UNITY_EDITOR
         [InitializeOnLoadMethod]
@@ -31,19 +31,19 @@ namespace DdaIT.Util
         {
             try
             {
-                var instanceId = gObj.GetInstanceID();
-                if (_ctsDictionary.TryGetValue(instanceId, out var existing))
+                var entityId = gObj.GetEntityId();
+                if (_ctsDictionary.TryGetValue(entityId, out var existing))
                 {
                     existing.Cancel();
-                    _ctsDictionary.Remove(instanceId);
+                    _ctsDictionary.Remove(entityId);
                 }
 
                 gObj.transform.localScale = Vector3.one;
 
                 var cts = new CancellationTokenSource();
-                _ctsDictionary.TryAdd(instanceId, cts);
+                _ctsDictionary.TryAdd(entityId, cts);
 
-                ButtonAnimationProcess(gObj, cts.Token).Forget();
+                ButtonAnimationProcess(gObj, entityId, cts.Token).Forget();
             }
             catch (Exception)
             {
@@ -56,16 +56,16 @@ namespace DdaIT.Util
         /// </summary>
         public static void StopButtonAnimation(this GameObject gObj)
         {
-            var instanceId = gObj.GetInstanceID();
-            if (_ctsDictionary.TryGetValue(instanceId, out var cts))
+            var entityId = gObj.GetEntityId();
+            if (_ctsDictionary.TryGetValue(entityId, out var cts))
             {
                 cts.Cancel();
-                _ctsDictionary.Remove(instanceId);
+                _ctsDictionary.Remove(entityId);
                 gObj.transform.localScale = Vector3.one;
             }
         }
 
-        private static async UniTask ButtonAnimationProcess(GameObject gObj, CancellationToken token)
+        private static async UniTask ButtonAnimationProcess(GameObject gObj, EntityId entityId, CancellationToken token)
         {
             var tr = gObj.transform;
             try
@@ -90,7 +90,7 @@ namespace DdaIT.Util
             }
             finally
             {
-                _ctsDictionary.Remove(gObj.GetInstanceID());
+                _ctsDictionary.Remove(entityId);
                 if (gObj != null)
                     gObj.transform.localScale = Vector3.one;
             }

@@ -356,7 +356,7 @@ namespace DdaIT.Object.Management
         {
             while (network.IsListening)
             {
-                var players = UnityEngine.Object.FindObjectsByType<PlayerNetwork>(FindObjectsSortMode.None);
+                var players = UnityEngine.Object.FindObjectsByType<PlayerNetwork>();
                 foreach (var player in players)
                 {
                     if (player.IsOwner)
