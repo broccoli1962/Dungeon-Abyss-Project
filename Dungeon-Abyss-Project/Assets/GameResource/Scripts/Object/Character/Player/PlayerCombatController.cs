@@ -32,6 +32,7 @@ namespace DdaIT.Object.Character.Player
             {
                 HeldItemAction.Melee => HasWeapon && base.TryStartAttack(),
                 HeldItemAction.Bow => _phase == ItemAnimationPhase.AimHold,
+                _ when _phase == ItemAnimationPhase.ThrowPrepare => true,
                 _ => false
             };
         }

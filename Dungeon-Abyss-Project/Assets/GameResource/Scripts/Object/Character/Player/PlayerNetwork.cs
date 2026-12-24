@@ -108,6 +108,7 @@ namespace DdaIT.Object.Character
 
             if (IsServer && _pawn.CanAct) AdvanceEquipment();
             UpdateBowPose();
+            UpdateThrowView();
 
             if (IsOwner && _pawn.CanAct)
                 SubmitCommandRpc(_driver.Tick(Time.fixedDeltaTime));

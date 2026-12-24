@@ -12,7 +12,7 @@ namespace DdaIT.Object.Character
     public partial class PlayerNetwork
     {
         private IDisposable _inventoryReplication;
-        private bool CanEditInventory => IsSpawned && _pawn.CanAct && !IsUsingConsumable;
+        private bool CanEditInventory => IsSpawned && _pawn.CanAct && !EquipmentLocked;
 
         private void SpawnInventory()
         {
@@ -83,7 +83,7 @@ namespace DdaIT.Object.Character
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        private static readonly int[] TestItems = { TableManager.TestBowId, 1001, 1004, 1003 };
+        private static readonly int[] TestItems = { 9901, 1001, 1004, 1003 };
 #endif
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]

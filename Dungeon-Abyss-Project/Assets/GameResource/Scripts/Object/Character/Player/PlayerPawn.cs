@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using DdaIT.Object.Management;
 using DdaIT.Object.Session;
 using DdaIT.Util;
 using UnityEngine;
@@ -108,14 +107,15 @@ namespace DdaIT.Object.Character.Player
         }
 
         internal bool IsAttacking => _combat.IsAttacking;
+        internal float ThrowRelease => _animation.ThrowRelease;
 
         internal float GetItemMotionDuration(ItemAnimationPhase phase) => _animation.GetItemMotionDuration(phase);
 
-        internal void ApplyHeldAction(HeldItemAction action, HeldItemDefinition item,
-            ItemAnimationPhase phase, float elapsedSeconds)
+        internal void ApplyHeldAction(HeldItemAction action, HeldItemView item,
+            ItemAnimationPhase phase, float elapsedSeconds, float drawAtRelease = 0f)
         {
             _combat.SetHeldAction(action, phase);
-            _animation.ApplyItemMotion(item?.AnimatorOverride, phase, elapsedSeconds, item?.CarryHands ?? HeldItemCarry.None);
+            _animation.ApplyItemMotion(item?.AnimatorOverride, phase, elapsedSeconds, item?.CarryHands ?? HeldItemCarry.None, drawAtRelease);
         }
 
         /// <summary>생존 중이고 이전 공격이 끝났으면 공격을 시작한다.</summary>

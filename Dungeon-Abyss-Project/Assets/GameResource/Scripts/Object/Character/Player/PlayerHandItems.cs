@@ -1,6 +1,3 @@
-using System;
-using Cysharp.Threading.Tasks;
-using DdaIT.Object.Management;
 using UnityEngine;
 
 namespace DdaIT.Object.Character.Player
@@ -15,52 +12,41 @@ namespace DdaIT.Object.Character.Player
         [SerializeField] private Transform _thumbTip, _indexTip;
         private HeldItemView _view;
         private BowHandView _bow;
-        private int _request;
-        private int _selected;
+        private int _selected = -1;
         private float _draw;
         private bool _nocked;
 
         internal Vector3 ArrowOrigin => _leftSocket.position;
+        internal Vector3 ThrowOrigin => _view != null ? _view.transform.position : _rightSocket.position;
+        internal Quaternion ThrowRotation => _view != null ? _view.transform.rotation : _rightSocket.rotation;
+        private bool _hidden;
 
-        /// <summary>테이블에서 장착 외형을 정의한 아이템 ID를 반환한다.</summary>
-        public int ResolveItemId(int itemId) =>
-            TableManager.TryGetHeldItem(itemId, out _) ? itemId : 0;
-
-        /// <summary>장착을 교체하고 현재 요청에 해당하는 모델만 표시한다.</summary>
-        public void Show(int itemId)
+        internal void SetReleased(bool hidden)
         {
-            if (_selected == itemId && itemId != 0) return;
-            _selected = itemId;
-            int request = ++_request;
-            RemoveView();
-            bool found = TableManager.TryGetHeldItem(itemId, out var definition);
-            _combat.SetWeapon(null);
-            if (found && definition.Action == HeldItemAction.Melee)
-            {
-                _meleeVolume.ConfigureLocalBox(definition.HitCenter, definition.HitHalfExtents);
-                _combat.SetWeapon(_meleeVolume);
-            }
-            if (found && !string.IsNullOrWhiteSpace(definition.ModelKey))
-                LoadViewAsync(definition.ModelKey, request).Forget();
+            _hidden = hidden;
+            if (_view != null && _view.gameObject.activeSelf == hidden)
+                _view.gameObject.SetActive(!hidden);
         }
 
-        private async UniTask LoadViewAsync(string modelKey, int request)
+        /// <summary>준비된 프리팹을 지정 손 소켓에 붙이고 근접 볼륨을 연결한다.</summary>
+        internal void Show(int itemId, HeldItemView prefab)
         {
-            try
+            if (_selected == itemId && (_view != null || prefab == null)) return;
+            _selected = itemId;
+            RemoveView();
+            _combat.SetWeapon(null);
+            if (prefab == null) return;
+            if (prefab.Action == HeldItemAction.Melee)
             {
-                var prefab = await ResourceManager.LoadComponentAsync<HeldItemView>(modelKey);
-                if (this == null || request != _request || prefab == null) return;
-                Transform socket = prefab.LeftHand ? _leftSocket : _rightSocket;
-                _view = Instantiate(prefab, socket, false);
-                _view.AlignGrip(socket);
-                _view.TryGetComponent(out _bow);
-                UpdateBow();
+                _meleeVolume.ConfigureLocalBox(prefab.HitCenter, prefab.HitHalfExtents);
+                _combat.SetWeapon(_meleeVolume);
             }
-            catch (Exception error)
-            {
-                if (this != null && request == _request)
-                    Debug.LogError($"[PlayerHandItems] 장착 모델 로드 실패 ({modelKey}): {error.Message}", this);
-            }
+            Transform socket = prefab.LeftHand ? _leftSocket : _rightSocket;
+            _view = Instantiate(prefab, socket, false);
+            _view.AlignGrip(socket);
+            _view.gameObject.SetActive(!_hidden);
+            _view.TryGetComponent(out _bow);
+            UpdateBow();
         }
 
         internal void SetBowPose(float draw, bool nocked)
@@ -89,6 +75,5 @@ namespace DdaIT.Object.Character.Player
             _view = null;
         }
 
-        private void OnDestroy() => ++_request;
     }
 }
