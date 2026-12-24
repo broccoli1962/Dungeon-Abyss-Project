@@ -80,6 +80,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DdaIT.Object.Character.Player.HeldItemView
   _grip: {fileID: 8792197776670179388}
   _leftHand: 0
+  _action: 2
+  _carryHands: 2
+  _animatorOverride: {fileID: 0}
+  _throwPrefab: {fileID: 6785130623314992869, guid: a1012995fc1adde41b0a60b3d3412727, type: 3}
+  _throwSpeed: 8
+  _throwLift: 3
+  _throwGravity: 9.81
+  _hitCenter: {x: 0, y: 0, z: 0}
+  _hitHalfExtents: {x: 0, y: 0, z: 0}
 --- !u!1 &7028099869554014524
 GameObject:
   m_ObjectHideFlags: 0
